@@ -107,6 +107,7 @@ async def test_page_is_added_once_and_taken_away() -> None:
     hass.data = {frontend.DATA_PANELS: {}}
     hass.http.async_register_static_paths = AsyncMock()
     hass.config.language = "fr"
+    hass.async_add_executor_job = AsyncMock(side_effect=lambda job: job())
 
     async def register(*_: object, **panel: str) -> None:
         hass.data[frontend.DATA_PANELS][panel["frontend_url_path"]] = panel
@@ -114,18 +115,13 @@ async def test_page_is_added_once_and_taken_away() -> None:
     with (
         patch.object(remote.panel_custom, "async_register_panel", register),
         patch.object(remote.websocket_api, "async_register_command") as command,
-        patch.object(
-            remote,
-            "async_get_integration",
-            AsyncMock(return_value=SimpleNamespace(version="1.2.3")),
-        ),
         patch.object(remote.frontend, "async_remove_panel") as remove,
     ):
         await remote.async_show_remote(hass)
         await remote.async_show_remote(hass)
         panel = hass.data[frontend.DATA_PANELS][remote.PAGE]
         # Browsers keep a script: a new version needs a new address
-        assert panel["module_url"].endswith("?v=1.2.3")
+        assert re.search(r"\?v=[0-9a-f]{8}$", panel["module_url"])
         assert panel["sidebar_title"] == "Imprimante 3D"
         hass.http.async_register_static_paths.assert_awaited_once()
         command.assert_called_once()

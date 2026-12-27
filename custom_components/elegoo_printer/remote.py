@@ -8,6 +8,7 @@ the language and on the user.
 
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -17,7 +18,6 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.loader import async_get_integration
 
 from .cc2.client import ElegooCC2Client
 from .const import CONF_ID, DOMAIN
@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
 PAGE = "elegoo-remote"
 _SCRIPT = "/elegoo_printer/remote.js"
+_FILE = Path(__file__).parent / "frontend" / "remote.js"
 _REGISTERED = f"{DOMAIN}_remote"
 # The sidebar takes one title for everyone: the language of Home Assistant.
 _TITLES = {"fr": "Imprimante 3D", "de": "3D-Drucker", "es": "Impresora 3D"}
@@ -36,21 +37,21 @@ async def async_show_remote(hass: HomeAssistant) -> None:
     """Add the page to the sidebar, unless it is there already."""
     if not hass.data.get(_REGISTERED):
         hass.data[_REGISTERED] = True
-        script = Path(__file__).parent / "frontend" / "remote.js"
         await hass.http.async_register_static_paths(
-            [StaticPathConfig(_SCRIPT, str(script), cache_headers=False)]
+            [StaticPathConfig(_SCRIPT, str(_FILE), cache_headers=False)]
         )
         websocket_api.async_register_command(hass, _ws_remote)
     if PAGE in hass.data.get(frontend.DATA_PANELS, {}):
         return
-    version = (await async_get_integration(hass, DOMAIN)).version
+    # Named after what it holds: a browser never shows the page of another version
+    page = await hass.async_add_executor_job(_FILE.read_bytes)
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=PAGE,
         webcomponent_name=PAGE,
         sidebar_title=_TITLES.get(hass.config.language, "3D printer"),
-        sidebar_icon="mdi:printer-3d-nozzle",
-        module_url=f"{_SCRIPT}?v={version}",
+        sidebar_icon="mdi:printer-3d",
+        module_url=f"{_SCRIPT}?v={sha256(page).hexdigest()[:8]}",
     )
 
 

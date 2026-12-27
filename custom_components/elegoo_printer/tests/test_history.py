@@ -34,7 +34,11 @@ from custom_components.elegoo_printer.cc2.const import (
     CC2_STATUS_IDLE,
     CC2_STATUS_PRINTING,
 )
-from custom_components.elegoo_printer.cc2.history import CC2Timelapse, read_print_tasks
+from custom_components.elegoo_printer.cc2.history import (
+    CC2Timelapse,
+    read_print_tasks,
+    read_storage,
+)
 from custom_components.elegoo_printer.const import DOMAIN
 from custom_components.elegoo_printer.coordinator import ElegooDataUpdateCoordinator
 from custom_components.elegoo_printer.definitions import (
@@ -181,6 +185,41 @@ def test_the_sensors() -> None:
         "total_bytes": DISK["total_bytes"],
         "used_bytes": DISK["used_bytes"],
     }
+
+
+@pytest.mark.parametrize(
+    ("answer", "free"),
+    [
+        (DISK, 4_000_000_000),
+        ({"total_bytes": 8.0e9, "free_bytes": "4000000000"}, 4_000_000_000),
+        ({"total_bytes": 10, "used_bytes": 7}, 3),
+        # as a real printer answered, with a USB drive in it
+        (
+            {
+                "error_code": 0,
+                "internal": {"total_bytes": 511647744, "used_bytes": 516096},
+                "usb": {"total_bytes": 8036270080, "used_bytes": 1300656128},
+            },
+            511131648,
+        ),
+        ({"total_bytes": 10, "used_bytes": 10, "free_bytes": 0}, 0),
+        ({"error_code": 1003}, None),
+        ({"total_bytes": 10}, None),
+        (None, None),
+    ],
+)
+def test_free_space_is_read_or_left_unknown(answer: object, free: int | None) -> None:
+    assert read_storage(answer).get("free_bytes") == free
+
+
+def test_an_unreadable_storage_is_told_once() -> None:
+    client = _client()
+    client.logger = MagicMock()
+    client._send_command = AsyncMock(return_value={"result": {"error_code": 1003}})
+    asyncio.run(client.get_storage())
+    asyncio.run(client.get_storage())
+    client.logger.warning.assert_called_once()
+    assert "1003" in str(client.logger.warning.call_args)
 
 
 def test_the_history_is_read_again_when_a_print_ends() -> None:

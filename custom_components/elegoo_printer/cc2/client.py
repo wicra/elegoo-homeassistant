@@ -111,7 +111,7 @@ from .const import (
     LOGGER,
 )
 from .filaments import CANVAS_FILAMENTS
-from .history import CC2PrintTask, CC2Timelapse, read_print_tasks
+from .history import CC2PrintTask, CC2Timelapse, read_print_tasks, read_storage
 from .models import CC2StatusMapper
 
 if TYPE_CHECKING:
@@ -776,6 +776,7 @@ class ElegooCC2Client:
 
         # Request/response tracking
         self._response_events: dict[int, asyncio.Event] = {}
+        self._storage_unreadable = False
         self._response_data: dict[int, dict[str, Any]] = {}
         self._response_lock = asyncio.Lock()
         self._upload_lock = asyncio.Lock()
@@ -3279,12 +3280,15 @@ class ElegooCC2Client:
             CC2_CMD_GET_DISK_INFO, {"storage_media": "local"}
         )
         result = (response or {}).get("result")
-        if isinstance(result, dict) and result.get("total_bytes"):
-            self.printer_data.storage = {
-                key: result[key]
-                for key in ("total_bytes", "free_bytes", "used_bytes")
-                if isinstance(result.get(key), int)
-            }
+        if storage := read_storage(result):
+            self.printer_data.storage = storage
+        elif not self._storage_unreadable:
+            # Said once, with the answer: it is the only way to learn of another one
+            self._storage_unreadable = True
+            self.logger.warning(
+                "The printer does not say how full it is, it answered: %s",
+                str(result)[:200],
+            )
         return self.printer_data.storage
 
     async def delete_unused_file(self, filename: str) -> int:

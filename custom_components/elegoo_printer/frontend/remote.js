@@ -204,6 +204,7 @@ const STYLE = `
     font-family: var(--ha-font-family-body, Roboto, sans-serif); font-size: 15px; -webkit-tap-highlight-color: transparent; }
   header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 4px; box-sizing: border-box;
     padding: env(safe-area-inset-top) 8px 0 4px; min-height: 56px; background: var(--app-header-background-color, var(--primary-color)); color: var(--app-header-text-color, #fff); }
+  #title { display: flex; align-items: center; }
   header h1 { flex: 1; min-width: 0; margin: 0 8px; font-size: 20px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   header select { flex: 1; min-width: 0; background: none; color: inherit; border: 0; font-size: 18px; }
   main { display: grid; gap: 12px; padding: 12px; max-width: 1500px; margin: auto; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
@@ -407,7 +408,7 @@ class ElegooRemote extends HTMLElement {
         ? `<select data-do="printer">${this._printers
             .map((p) => `<option value="${escape(p.entry_id)}"${p.entry_id === this._entry ? " selected" : ""}>${escape(p.title)}</option>`)
             .join("")}</select>`
-        : `<h1>${escape(this._printer?.title ?? "")}</h1>`,
+        : `<ha-icon icon="mdi:printer-3d"></ha-icon><h1>${escape(this._printer?.title ?? "")}</h1>`,
     );
     const online = !!this._printer && this._state("stage")?.state !== "unavailable";
     this.shadowRoot.getElementById("stopall").hidden = !online;
