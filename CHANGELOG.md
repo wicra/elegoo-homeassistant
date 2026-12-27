@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- A **Remote page** in the sidebar for the Centauri Carbon 2, standing in for its screen: camera, progress, what went wrong and what to do about it, Canvas trays, temperatures, fans, light, speed, movements, calibrations, files, and the last prints with their videos. On a phone as on a computer, in English and French, with no dashboard to build and nothing else to install.
 - **Test Canvas** button for the Centauri Carbon 2, with a **Canvas Test** sensor: loads every tray that has filament to the head, one after the other, and says which one does not feed - before a print finds out.
 - **What the printer remembers**, on the Centauri Carbon 2: a **Last Print** sensor with the prints of its history (name, result, duration), its **timelapse videos in Home Assistant's Media page**, a **Free Space** sensor, a **Delete Selected File** button and a `delete_file` service, and a `make_timelapse` service for a print that has pictures but no video yet (methods 1036, 1047, 1048 and 1051). Videos in Home Assistant come after @dunca's fork, where the way to fetch them was worked out.
 - **What only the printer's screen could do**, on the Centauri Carbon 2: buttons to home all axes or one, to **level the bed**, to calibrate vibration and heating, to run the full **self-check**, and an **Emergency Stop**; a `move_axis` service to move the head or the plate; and Load / Unload Filament buttons for a printer without a Canvas (methods 1007, 1024-1027 and 1032-1035). Everything that moves or heats needs a printer at rest, an axis moves only once it is homed, and a move that would bring the nozzle into the plate is refused.
@@ -39,6 +40,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- The Canvas is read again as soon as the printer changes step, so the tray at the head is right when a load or a colour change ends instead of up to 30 seconds later.
 - FDM print status codes now map 1:1 from the printer's own status table instead of being approximated through resin states; mid-print milestones no longer surface as misleading states like "leveling".
 - Config entries migrate automatically (v4 → v5) to record the per-printer Canvas flag; no action is needed.
 

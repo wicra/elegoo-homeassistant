@@ -82,6 +82,7 @@ from .jupiter2.client import Jupiter2Client
 from .jupiter2.const import JUPITER_HTTP_PORT
 from .jupiter2.upload import upload_file as jupiter2_upload_file
 from .jupiter2.ws_bridge import setup_ws_bridge, teardown_ws_bridge
+from .remote import async_hide_remote, async_show_remote
 from .sdcp.exceptions import (
     PRINT_TRANSPORT_ERRORS,
     ElegooCommandRefusedError,
@@ -2079,6 +2080,8 @@ async def async_setup_entry(
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+    if isinstance(client.client, ElegooCC2Client):
+        await async_show_remote(hass)
 
     return True
 
@@ -2195,6 +2198,11 @@ async def async_remove_entry(
             await teardown_ws_bridge(hass, entry)
 
     await PrintJobStore.async_remove_entry(hass, entry.entry_id)
+    if not any(
+        isinstance(other.runtime_data.api.client, ElegooCC2Client)
+        for other in hass.config_entries.async_loaded_entries(DOMAIN)
+    ):
+        async_hide_remote(hass)
 
 
 async def async_reload_entry(

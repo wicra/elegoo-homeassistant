@@ -92,6 +92,7 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
         self._firmware_check_interval = timedelta(hours=12)  # Check every 12 hours
         self._last_canvas_check: datetime | None = None
         self._canvas_check_interval = timedelta(seconds=30)  # Check every 30 seconds
+        self._last_stage: Any = None
         self._last_file_list_check: datetime | None = None
         self._was_idle: bool | None = None
         self._file_list_check_interval = timedelta(minutes=10)
@@ -250,8 +251,13 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
                     # Rate-limit even on failure to avoid hammering the endpoint
                     self._last_firmware_check = now
 
+            # A load or a colour change that just ended: which tray is at the head?
+            stage_changed = self.data.status.stage != self._last_stage
+            self._last_stage = self.data.status.stage
+
             if self._has_canvas and (
-                self._last_canvas_check is None
+                stage_changed
+                or self._last_canvas_check is None
                 or now - self._last_canvas_check >= self._canvas_check_interval
             ):
                 LOGGER.debug("Checking Canvas/AMS status")

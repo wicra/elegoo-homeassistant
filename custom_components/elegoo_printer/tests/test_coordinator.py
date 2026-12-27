@@ -315,3 +315,25 @@ async def test_refresh_does_not_fetch_a_file_list_for_other_clients(
 
     entry.runtime_data.api.async_get_file_list.assert_not_awaited()
     assert coordinator.online is True
+
+
+async def test_canvas_is_read_again_when_the_printer_changes_step(
+    hass: MagicMock,
+    entry: SimpleNamespace,
+) -> None:
+    """After a load, the tray at the head is not half a minute late."""
+    entry.data[CONF_HAS_CANVAS] = True
+    entry.options = {CONF_HAS_CANVAS: True}
+    data = PrinterData()
+    entry.runtime_data.api.async_get_printer_data.return_value = data
+    canvas = entry.runtime_data.api.async_get_canvas_status
+    coordinator = _make_coordinator(hass, entry)
+
+    data.status.stage = "loading_filament"
+    await coordinator.async_refresh()
+    await coordinator.async_refresh()
+    assert canvas.await_count == 1
+
+    data.status.stage = "paused"
+    await coordinator.async_refresh()
+    assert canvas.await_count == 2
