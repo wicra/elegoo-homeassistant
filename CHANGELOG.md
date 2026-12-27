@@ -41,6 +41,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- An idle printer is followed closely, every 2 seconds, while the Remote page is open and for a minute after an order from Home Assistant: a fan that starts or an axis that moves no longer shows up to one idle interval late.
 - The Canvas is read again as soon as the printer changes step, so the tray at the head is right when a load or a colour change ends instead of up to 30 seconds later.
 - FDM print status codes now map 1:1 from the printer's own status table instead of being approximated through resin states; mid-print milestones no longer surface as misleading states like "leveling".
 - Config entries migrate automatically (v4 → v5) to record the per-printer Canvas flag; no action is needed.

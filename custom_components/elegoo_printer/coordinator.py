@@ -23,6 +23,7 @@ from custom_components.elegoo_printer.const import (
     LOGGER,
     POLL_INTERVAL_ACTIVE_SECONDS,
     POLL_INTERVAL_OFFLINE_SECONDS,
+    POLL_WATCHED_SECONDS,
 )
 from custom_components.elegoo_printer.sdcp.exceptions import (
     PRINT_TRANSPORT_ERRORS,
@@ -88,6 +89,7 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
         self._idle_poll_interval = timedelta(
             seconds=_clamp_poll_interval(merged_config.get(CONF_IDLE_POLL_INTERVAL))
         )
+        self._watched_until: datetime | None = None
         self._last_firmware_check: datetime | None = None
         self._firmware_check_interval = timedelta(hours=12)  # Check every 12 hours
         self._last_canvas_check: datetime | None = None
@@ -158,11 +160,39 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
         current = status.current_status if status is not None else None
         return current is not ElegooMachineStatus.IDLE
 
+    @callback
+    def async_watch(self) -> None:
+        """
+        Follow the printer closely for a while, even at rest.
+
+        For someone who looks at it, or who just gave it an order: an axis that
+        moves or a fan that starts leaves the printer idle, and would be seen up
+        to one idle interval (#470) late. Nobody watching costs nothing more.
+        """
+        self._watched_until = datetime.now(UTC) + timedelta(
+            seconds=POLL_WATCHED_SECONDS
+        )
+        active = timedelta(seconds=POLL_INTERVAL_ACTIVE_SECONDS)
+        # Not for a printer that does not answer: its retry has its own pace
+        if self.online and self.update_interval != active:
+            self.hass.async_create_task(super().async_request_refresh())
+
+    async def async_request_refresh(self) -> None:
+        """Refresh after an order given by an entity, and follow what it does."""
+        self.async_watch()
+        await super().async_request_refresh()
+
+    @property
+    def _is_watched(self) -> bool:
+        return (
+            self._watched_until is not None and datetime.now(UTC) < self._watched_until
+        )
+
     def _apply_poll_cadence(self) -> None:
         """Set the next poll's interval from what the printer just reported (#470)."""
         interval = (
             timedelta(seconds=POLL_INTERVAL_ACTIVE_SECONDS)
-            if self._printer_is_busy(self.data)
+            if self._printer_is_busy(self.data) or self._is_watched
             else self._idle_poll_interval
         )
         if self.update_interval != interval:
@@ -251,24 +281,7 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
                     # Rate-limit even on failure to avoid hammering the endpoint
                     self._last_firmware_check = now
 
-            # A load or a colour change that just ended: which tray is at the head?
-            stage_changed = self.data.status.stage != self._last_stage
-            self._last_stage = self.data.status.stage
-
-            if self._has_canvas and (
-                stage_changed
-                or self._last_canvas_check is None
-                or now - self._last_canvas_check >= self._canvas_check_interval
-            ):
-                LOGGER.debug("Checking Canvas/AMS status")
-                try:
-                    await api.async_get_canvas_status()
-                except PRINT_TRANSPORT_ERRORS:
-                    LOGGER.debug("Canvas status check failed")
-                finally:
-                    # Rate-limit even on failure to avoid hammering the endpoint
-                    self._last_canvas_check = now
-
+            await self._refresh_canvas_if_due(api, now)
             await self._refresh_file_list_if_due(api, now)
 
             self._replay_cc2_print_status_transitions()
@@ -313,6 +326,26 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
             self.online = False
             self._apply_retry_cadence()
             raise
+
+    async def _refresh_canvas_if_due(self, api: Any, now: datetime) -> None:
+        """Read the trays of the Canvas now and then, and when the step changes."""
+        # A load or a colour change that just ended: which tray is at the head?
+        stage_changed = self.data.status.stage != self._last_stage
+        self._last_stage = self.data.status.stage
+
+        if self._has_canvas and (
+            stage_changed
+            or self._last_canvas_check is None
+            or now - self._last_canvas_check >= self._canvas_check_interval
+        ):
+            LOGGER.debug("Checking Canvas/AMS status")
+            try:
+                await api.async_get_canvas_status()
+            except PRINT_TRANSPORT_ERRORS:
+                LOGGER.debug("Canvas status check failed")
+            finally:
+                # Rate-limit even on failure to avoid hammering the endpoint
+                self._last_canvas_check = now
 
     async def _reconnect_and_retry(self, api: Any, *, retry: bool) -> bool:
         """

@@ -309,10 +309,10 @@ class ElegooRemote extends HTMLElement {
   }
 
   connectedCallback() {
-    this._visible = () => this._draw();
+    this._visible = () => (document.hidden ? this._draw() : this._find());
     document.addEventListener("visibilitychange", this._visible);
-    // A printer that comes back, or an entity that was renamed
-    this._timer = setInterval(() => this._find(), 30000);
+    // Also tells the integration that someone is looking: it follows the printer closely.
+    this._timer = setInterval(() => document.hidden || this._find(), 30000);
     if (this._hass) this._find();
   }
 
