@@ -368,6 +368,12 @@
           "updating": "กำลังอัปเดต",
           "emergency_stop": "หยุดฉุกเฉิน"
         }
+      },
+      "last_print": {
+        "name": "งานพิมพ์ล่าสุด"
+      },
+      "free_space": {
+        "name": "พื้นที่ว่าง"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "โหลดเส้นพลาสติก"
+      },
+      "delete_selected_file": {
+        "name": "ลบไฟล์ที่เลือก"
       }
     },
     "binary_sensor": {

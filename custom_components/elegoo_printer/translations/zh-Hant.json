@@ -368,6 +368,12 @@
           "updating": "更新中",
           "emergency_stop": "緊急停止"
         }
+      },
+      "last_print": {
+        "name": "上次列印"
+      },
+      "free_space": {
+        "name": "可用空間"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "載入線材"
+      },
+      "delete_selected_file": {
+        "name": "刪除所選檔案"
       }
     },
     "binary_sensor": {

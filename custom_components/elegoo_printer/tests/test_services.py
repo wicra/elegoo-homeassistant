@@ -28,7 +28,9 @@ from custom_components.elegoo_printer import (
     _MAX_OLDER_THAN_DAYS,
     SERVICE_CLEANUP_FILES,
     SERVICE_CLEANUP_FILES_SCHEMA,
+    SERVICE_DELETE_FILE,
     SERVICE_LOAD_FILAMENT,
+    SERVICE_MAKE_TIMELAPSE,
     SERVICE_MOVE_AXIS,
     SERVICE_SET_TRAY_FILAMENT,
     SERVICE_START_PRINT,
@@ -138,6 +140,8 @@ class TestUpdateIpService:
                 SERVICE_UNLOAD_FILAMENT,
                 SERVICE_SET_TRAY_FILAMENT,
                 SERVICE_MOVE_AXIS,
+                SERVICE_DELETE_FILE,
+                SERVICE_MAKE_TIMELAPSE,
             ]
             args, kwargs = hass.services.async_register.call_args_list[0]
             assert args[0] == DOMAIN

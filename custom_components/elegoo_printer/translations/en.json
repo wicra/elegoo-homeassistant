@@ -368,6 +368,12 @@
           "updating": "Updating",
           "emergency_stop": "Emergency stop"
         }
+      },
+      "last_print": {
+        "name": "Last print"
+      },
+      "free_space": {
+        "name": "Free space"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "Load filament"
+      },
+      "delete_selected_file": {
+        "name": "Delete selected file"
       }
     },
     "binary_sensor": {

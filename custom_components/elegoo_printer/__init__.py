@@ -89,6 +89,7 @@ from .sdcp.exceptions import (
     ElegooPrinterNotConnectedError,
 )
 from .sdcp.models.enums import ElegooMachineStatus, TransportType
+from .timelapse import ElegooTimelapseView
 from .websocket.server import ElegooPrinterServer
 
 if TYPE_CHECKING:
@@ -512,6 +513,44 @@ async def _async_move_axis(hass: HomeAssistant, call: ServiceCall) -> dict:
         call,
         lambda client: client.move_axis(axis, distance),
         f"{axis.upper()} {distance:+g} mm",
+    )
+
+
+SERVICE_DELETE_FILE = "delete_file"
+SERVICE_MAKE_TIMELAPSE = "make_timelapse"
+
+SERVICE_DELETE_FILE_SCHEMA = vol.Schema(
+    {
+        vol.Required("entry_id"): str,
+        vol.Required("filename"): vol.All(str, vol.Length(min=1)),
+    }
+)
+
+SERVICE_MAKE_TIMELAPSE_SCHEMA = vol.Schema(
+    {
+        vol.Required("entry_id"): str,
+        vol.Required("task_id"): vol.All(str, vol.Length(min=1)),
+    }
+)
+
+
+async def _async_delete_file(hass: HomeAssistant, call: ServiceCall) -> dict:
+    """Delete one file of the printer's storage."""
+    filename = call.data["filename"]
+
+    async def delete(client: ElegooCC2Client) -> int:
+        # Not while a file is being written, as for cleanup_files
+        async with client.upload_lock:
+            return await client.delete_unused_file(filename)
+
+    return await _async_order(hass, call, delete, f"Delete {filename}")
+
+
+async def _async_make_timelapse(hass: HomeAssistant, call: ServiceCall) -> dict:
+    """Have the printer turn the pictures of a print into a video."""
+    task_id = call.data["task_id"]
+    return await _async_order(
+        hass, call, lambda client: client.make_timelapse(task_id), "Timelapse"
     )
 
 
@@ -1933,6 +1972,21 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
         schema=SERVICE_MOVE_AXIS_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_DELETE_FILE,
+        partial(_async_delete_file, hass),
+        schema=SERVICE_DELETE_FILE_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_MAKE_TIMELAPSE,
+        partial(_async_make_timelapse, hass),
+        schema=SERVICE_MAKE_TIMELAPSE_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.http.register_view(ElegooTimelapseView(hass))
     return True
 
 

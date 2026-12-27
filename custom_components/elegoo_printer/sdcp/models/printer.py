@@ -32,6 +32,8 @@ from .status import PrinterStatus
 from .video import ElegooVideo
 
 if TYPE_CHECKING:
+    from custom_components.elegoo_printer.cc2.history import CC2PrintTask
+
     from .ams import AMSStatus
     from .file_info import PrinterFile
     from .print_history_detail import PrintHistoryDetail
@@ -572,6 +574,10 @@ class PrinterData:
         self.file_list: dict[str, PrinterFile] = {}
         self.selected_file: str | None = None
         self.selected_tray: int | None = None
+        # What the printer remembers of its prints, the latest first (CC2)
+        self.print_tasks: list[CC2PrintTask] = []
+        # total_bytes, free_bytes and used_bytes of the printer's storage (CC2)
+        self.storage: dict[str, int] = {}
 
     def round_minute(self, date: datetime | None = None, round_to: int = 1) -> datetime:
         """Round datetime object to minutes."""

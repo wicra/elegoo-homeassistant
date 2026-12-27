@@ -93,6 +93,7 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
         self._last_canvas_check: datetime | None = None
         self._canvas_check_interval = timedelta(seconds=30)  # Check every 30 seconds
         self._last_file_list_check: datetime | None = None
+        self._was_idle: bool | None = None
         self._file_list_check_interval = timedelta(minutes=10)
         super().__init__(
             hass,
@@ -463,7 +464,7 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
 
     async def _refresh_file_list_if_due(self, api: Any, now: datetime) -> None:
         """
-        Fetch the CC2 file list every ten minutes.
+        Fetch the CC2 file list, history and free space every ten minutes.
 
         The list only changes when a file is uploaded or deleted, and a request
         answers with every file's metadata, so this is deliberately slow; the
@@ -473,14 +474,20 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
         # client answers hasattr with True for everything.
         if not isinstance(api.client, ElegooCC2Client):
             return
+        # A print that has just ended is in the history, and its file may be new.
+        was_idle, self._was_idle = self._was_idle, api.client.is_idle
+        just_ended = was_idle is False and self._was_idle
         if (
-            self._last_file_list_check is not None
+            not just_ended
+            and self._last_file_list_check is not None
             and now - self._last_file_list_check < self._file_list_check_interval
         ):
             return
         LOGGER.debug("Refreshing the printer's file list")
         try:
             await api.async_get_file_list()
+            await api.client.get_print_tasks()
+            await api.client.get_storage()
         except PRINT_TRANSPORT_ERRORS:
             LOGGER.debug("File list refresh failed")
         finally:

@@ -368,6 +368,12 @@
           "updating": "Обновление",
           "emergency_stop": "Аварийная остановка"
         }
+      },
+      "last_print": {
+        "name": "Последняя печать"
+      },
+      "free_space": {
+        "name": "Свободное место"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "Загрузить филамент"
+      },
+      "delete_selected_file": {
+        "name": "Удалить выбранный файл"
       }
     },
     "binary_sensor": {

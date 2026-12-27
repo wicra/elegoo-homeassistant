@@ -368,6 +368,12 @@
           "updating": "Aggiornamento",
           "emergency_stop": "Arresto di emergenza"
         }
+      },
+      "last_print": {
+        "name": "Ultima stampa"
+      },
+      "free_space": {
+        "name": "Spazio libero"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "Carica filamento"
+      },
+      "delete_selected_file": {
+        "name": "Elimina il file selezionato"
       }
     },
     "binary_sensor": {

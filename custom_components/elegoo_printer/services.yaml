@@ -253,6 +253,49 @@ move_axis:
           mode: box
           unit_of_measurement: mm
 
+delete_file:
+  name: Delete File
+  description: >-
+    Delete one file from the printer's storage. Refused for the file that is
+    being printed. To clear out old files, see Clean Up Files. Centauri Carbon 2
+    only.
+  fields:
+    entry_id:
+      name: Config Entry
+      description: The Centauri Carbon 2 to act on.
+      required: true
+      selector:
+        config_entry:
+          integration: elegoo_printer
+    filename:
+      name: File
+      description: Its name, exactly as the Print File select shows it.
+      required: true
+      example: cube.gcode
+      selector:
+        text:
+
+make_timelapse:
+  name: Make Timelapse
+  description: >-
+    Have the printer make a video of the pictures it took during a print, for a
+    print whose timelapse is "pictures" in the Last Print sensor. The printer
+    removes the pictures afterwards. It must be at rest. Centauri Carbon 2 only.
+  fields:
+    entry_id:
+      name: Config Entry
+      description: The Centauri Carbon 2 to act on.
+      required: true
+      selector:
+        config_entry:
+          integration: elegoo_printer
+    task_id:
+      name: Print
+      description: The task_id of the print, from the Last Print sensor.
+      required: true
+      selector:
+        text:
+
 upload_gcode:
   name: Upload G-code
   description: >-

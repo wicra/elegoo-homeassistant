@@ -368,6 +368,12 @@
           "updating": "Ενημέρωση",
           "emergency_stop": "Διακοπή έκτακτης ανάγκης"
         }
+      },
+      "last_print": {
+        "name": "Τελευταία εκτύπωση"
+      },
+      "free_space": {
+        "name": "Ελεύθερος χώρος"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "Φόρτωση νήματος"
+      },
+      "delete_selected_file": {
+        "name": "Διαγραφή επιλεγμένου αρχείου"
       }
     },
     "binary_sensor": {

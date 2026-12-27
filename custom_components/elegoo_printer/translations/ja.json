@@ -368,6 +368,12 @@
           "updating": "更新中",
           "emergency_stop": "緊急停止"
         }
+      },
+      "last_print": {
+        "name": "最後の印刷"
+      },
+      "free_space": {
+        "name": "空き容量"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "フィラメントをロード"
+      },
+      "delete_selected_file": {
+        "name": "選択したファイルを削除"
       }
     },
     "binary_sensor": {
