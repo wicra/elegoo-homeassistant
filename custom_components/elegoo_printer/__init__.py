@@ -62,6 +62,7 @@ from .cc2.client import (
     ElegooCC2Client,
 )
 from .cc2.const import CC2_ERROR_FILE_DELETE_FAILED, CC2_ERROR_PRINTER_BUSY
+from .cc2.filaments import CANVAS_FILAMENTS
 from .cc2.upload import CHUNK_SIZE as UPLOAD_CHUNK_SIZE
 from .cc2.upload import UploadFile
 from .const import (
@@ -115,6 +116,7 @@ PLATFORMS: list[Platform] = [
     Platform.SELECT,
     Platform.NUMBER,
     Platform.UPDATE,
+    Platform.SWITCH,
 ]
 
 SERVICE_UPDATE_IP = "update_ip"
@@ -394,6 +396,43 @@ SERVICE_UNLOAD_FILAMENT_SCHEMA = vol.Schema(
 )
 
 
+SERVICE_SET_TRAY_FILAMENT = "set_tray_filament"
+
+
+def _hex_color(value: object) -> str:
+    """Accept a colour as the picker gives it, or as #RRGGBB."""
+    if isinstance(value, list | tuple):
+        red, green, blue = vol.Schema(
+            vol.ExactSequence([vol.All(_whole_number, vol.Range(min=0, max=255))] * 3)
+        )(list(value))
+        return f"#{red:02X}{green:02X}{blue:02X}"
+    return vol.All(str, vol.Match(r"^#[0-9A-Fa-f]{6}$"), vol.Upper)(value)
+
+
+SERVICE_SET_TRAY_FILAMENT_SCHEMA = vol.Schema(
+    {
+        vol.Required("entry_id"): str,
+        vol.Required("tray"): _CANVAS_TRAY,
+        vol.Required("filament"): vol.In(CANVAS_FILAMENTS),
+        vol.Required("color"): _hex_color,
+        vol.Optional("brand", default="Generic"): vol.All(str, vol.Length(1, 32)),
+    }
+)
+
+
+async def _async_set_tray_filament(hass: HomeAssistant, call: ServiceCall) -> dict:
+    """Record which filament is in a Canvas tray."""
+    data = call.data
+    return await _async_filament(
+        hass,
+        call,
+        lambda client: client.set_tray_filament(
+            data["tray"], data["filament"], data["color"], data["brand"]
+        ),
+        f"{data['filament']} in A{data['tray'] + 1}",
+    )
+
+
 async def _async_load_filament(hass: HomeAssistant, call: ServiceCall) -> dict:
     """Feed the filament of a Canvas tray (0-3) to the head."""
     tray = call.data["tray"]
@@ -417,7 +456,7 @@ async def _async_filament(
     order: Callable[[ElegooCC2Client], Awaitable[int]],
     doing: str,
 ) -> dict:
-    """Run a load or an unload, and say whether the printer took it."""
+    """Send an order about the Canvas, and say whether the printer took it."""
     entry_id = call.data["entry_id"]
     client, error = _resolve_cc2_client(hass, entry_id)
     if client is None:
@@ -1843,6 +1882,13 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
         SERVICE_UNLOAD_FILAMENT,
         partial(_async_unload_filament, hass),
         schema=SERVICE_UNLOAD_FILAMENT_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_TRAY_FILAMENT,
+        partial(_async_set_tray_filament, hass),
+        schema=SERVICE_SET_TRAY_FILAMENT_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
     return True

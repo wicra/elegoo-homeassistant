@@ -715,6 +715,7 @@ Commands are JSON messages sent to control the printer.
 | 1043 | UPDATE_PRINTER_NAME | Rename printer | `{"name": "New Name"}` |
 | 2001 | LOAD_FILAMENT | Feed a Canvas tray to the toolhead | `{"canvas_id": 0, "tray_id": 0}` |
 | 2002 | UNLOAD_FILAMENT | Pull a Canvas tray's filament back | `{"canvas_id": 0, "tray_id": 0}` |
+| 2003 | SET_FILAMENT_INFO | Record what is in a Canvas tray | `{"canvas_id": 0, "tray_id": 0, "brand": "Generic", "filament_type": "PLA", "filament_name": "PLA", "filament_code": "0x0000", "filament_color": "#FFFFFF", "filament_min_temp": 190, "filament_max_temp": 230}`; names and codes in `cc2/filaments.py` |
 | 2004 | SET_AUTO_REFILL | Toggle auto-refill | `{"auto_refill": true}` |
 
 ### Event Methods (Printer → All Connected MQTT Clients)

@@ -396,6 +396,11 @@
       "filament_at_toolhead": {
         "name": "列印頭中的線材"
       }
+    },
+    "switch": {
+      "canvas_auto_refill": {
+        "name": "Canvas 自動續料"
+      }
     }
   }
 }

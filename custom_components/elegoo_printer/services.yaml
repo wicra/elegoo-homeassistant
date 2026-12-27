@@ -118,6 +118,103 @@ unload_filament:
           max: 3
           mode: box
 
+set_tray_filament:
+  name: Set Tray Filament
+  description: >-
+    Tell the printer which filament is in a Canvas tray, as on its own screen:
+    it takes the load and purge temperatures from it. Nothing moves. Centauri
+    Carbon 2 only.
+  fields:
+    entry_id:
+      name: Config Entry
+      description: The Centauri Carbon 2 to act on.
+      required: true
+      selector:
+        config_entry:
+          integration: elegoo_printer
+    tray:
+      name: Canvas tray
+      description: Tray to describe, 0-3 (A1-A4).
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 3
+          mode: box
+    filament:
+      name: Filament
+      description: One of the filaments the Canvas knows.
+      required: true
+      example: "PLA"
+      selector:
+        select:
+          mode: dropdown
+          options:
+            - "PLA"
+            - "PLA+"
+            - "PLA PRO"
+            - "PLA Silk"
+            - "PLA-CF"
+            - "PLA Carbon"
+            - "PLA Matte"
+            - "PLA Fluo"
+            - "PLA Wood"
+            - "PLA Basic"
+            - "RAPID PLA+"
+            - "PLA Marble"
+            - "PLA Galaxy"
+            - "PLA Red Copper"
+            - "PLA Sparkle"
+            - "PETG"
+            - "PETG-CF"
+            - "PETG-GF"
+            - "PETG PRO"
+            - "PETG Translucent"
+            - "RAPID PETG"
+            - "ABS"
+            - "ABS-GF"
+            - "TPU"
+            - "TPU 95A"
+            - "RAPID TPU 95A"
+            - "PA"
+            - "PA-CF"
+            - "PAHT-CF"
+            - "PA6"
+            - "PA6-CF"
+            - "PA12"
+            - "PA12-CF"
+            - "CPE"
+            - "PC"
+            - "PCTG"
+            - "PC-FR"
+            - "PVA"
+            - "ASA"
+            - "BVOH"
+            - "EVA"
+            - "HIPS"
+            - "PP"
+            - "PP-CF"
+            - "PP-GF"
+            - "PPA"
+            - "PPA-CF"
+            - "PPA-GF"
+            - "PPS"
+            - "PPS-CF"
+    color:
+      name: Colour
+      description: Colour of the filament, picked or as "#RRGGBB".
+      required: true
+      example: "#AF7832"
+      selector:
+        color_rgb:
+    brand:
+      name: Brand
+      description: Shown by the printer next to the filament.
+      required: false
+      default: "Generic"
+      selector:
+        text:
+
 upload_gcode:
   name: Upload G-code
   description: >-

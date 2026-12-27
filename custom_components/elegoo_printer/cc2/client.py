@@ -60,10 +60,12 @@ from .const import (
     CC2_CMD_PAUSE_PRINT,
     CC2_CMD_PRINT_TASK_LIST,
     CC2_CMD_RESUME_PRINT,
+    CC2_CMD_SET_AUTO_REFILL,
     CC2_CMD_SET_FAN_SPEED,
     CC2_CMD_SET_LIGHT,
     CC2_CMD_SET_PRINT_SPEED,
     CC2_CMD_SET_TEMPERATURE,
+    CC2_CMD_SET_TRAY_FILAMENT,
     CC2_CMD_SET_VIDEO_STREAM,
     CC2_CMD_START_PRINT,
     CC2_CMD_STOP_PRINT,
@@ -96,6 +98,7 @@ from .const import (
     CC2_TOPIC_PREFIX,
     LOGGER,
 )
+from .filaments import CANVAS_FILAMENTS
 from .models import CC2StatusMapper
 
 if TYPE_CHECKING:
@@ -255,6 +258,20 @@ def _error_code(value: object) -> int | None:
         return int(value)  # type: ignore[arg-type]
     except (TypeError, ValueError):
         return None
+
+
+def _refusal(response: dict[str, Any] | None) -> int:
+    """
+    Return the error_code of a reply, or 0 when it holds none.
+
+    For orders whose effect shows in the printer's status: several of them are
+    acknowledged without a code. Where an unreadable reply must not pass for a
+    success, use ``_error_code``.
+    """
+    result = (response or {}).get("result")
+    if not isinstance(result, dict):
+        return 0
+    return _error_code(result.get("error_code")) or 0
 
 
 def _entry_kind(entry: dict[str, Any]) -> str:
@@ -3117,10 +3134,48 @@ class ElegooCC2Client:
                 "Method %d: no answer yet, the printer is at work", method
             )
             return 0
-        result = (response or {}).get("result")
-        if not isinstance(result, dict):
-            return 0
-        return _error_code(result.get("error_code")) or 0
+        return _refusal(response)
+
+    async def set_tray_filament(
+        self, tray_id: int, filament: str, color: str, brand: str = "Generic"
+    ) -> int:
+        """
+        Record what is in a tray (method 2003) and return the error_code.
+
+        The printer keeps it for that tray and takes its load and purge
+        temperatures from it. Nothing moves.
+        """
+        kind = CANVAS_FILAMENTS.get(filament)
+        if kind is None:
+            msg = f"{filament} is not a filament the Canvas knows"
+            raise ElegooCommandRefusedError(msg)
+        if self.tray(tray_id) is None:
+            msg = f"The Canvas has no tray A{tray_id + 1}"
+            raise ElegooCommandRefusedError(msg)
+        response = await self._send_command(
+            CC2_CMD_SET_TRAY_FILAMENT,
+            {
+                "canvas_id": 0,
+                "tray_id": tray_id,
+                "brand": brand,
+                "filament_type": kind.filament_type,
+                "filament_name": filament,
+                "filament_code": kind.code,
+                "filament_color": color.upper(),
+                "filament_min_temp": kind.min_temp,
+                "filament_max_temp": kind.max_temp,
+            },
+        )
+        await self.get_canvas_status()
+        return _refusal(response)
+
+    async def set_auto_refill(self, *, enabled: bool) -> int:
+        """Carry on from a matching tray when one runs out (method 2004)."""
+        response = await self._send_command(
+            CC2_CMD_SET_AUTO_REFILL, {"auto_refill": enabled}
+        )
+        await self.get_canvas_status()
+        return _refusal(response)
 
     # Discovery method (for compatibility with existing code)
     def discover_printer(

@@ -396,6 +396,11 @@
       "filament_at_toolhead": {
         "name": "Filament in de printkop"
       }
+    },
+    "switch": {
+      "canvas_auto_refill": {
+        "name": "Automatisch bijvullen Canvas"
+      }
     }
   }
 }
