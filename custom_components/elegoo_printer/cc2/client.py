@@ -48,6 +48,7 @@ from custom_components.elegoo_printer.sdcp.models.printer import (
 from custom_components.elegoo_printer.sdcp.models.video import ElegooVideo
 
 from . import upload as _upload
+from .canvas_test import CanvasTest, CanvasTester
 from .const import (
     CC2_CMD_CALIBRATE_HEATING,
     CC2_CMD_CALIBRATE_VIBRATION,
@@ -770,6 +771,8 @@ class ElegooCC2Client:
         self._listener_task: asyncio.Task | None = None
         self._heartbeat_task: asyncio.Task | None = None
         self._background_tasks: set[asyncio.Task] = set()
+        self.canvas_tester = CanvasTester(self)
+        self._canvas_test_task: asyncio.Task | None = None
 
         # Request/response tracking
         self._response_events: dict[int, asyncio.Event] = {}
@@ -1196,6 +1199,10 @@ class ElegooCC2Client:
             with contextlib.suppress(asyncio.CancelledError):
                 await self._heartbeat_task
             self._heartbeat_task = None
+
+        if self._canvas_test_task is not None:
+            self._canvas_test_task.cancel()
+            self._canvas_test_task = None
 
         # Stop a G-code download in progress: it can stream a large file for
         # minutes, and a reload starts a new client that downloads it again.
@@ -3124,6 +3131,17 @@ class ElegooCC2Client:
             msg = "No filament from the Canvas is at the head"
             raise ElegooCommandRefusedError(msg)
         return await self._move_filament(CC2_CMD_UNLOAD_TRAY, tray_id)
+
+    async def start_canvas_test(self) -> int:
+        """Try every tray, in the background: it takes minutes."""
+        if self.canvas_tester.state is CanvasTest.RUNNING:
+            msg = "The Canvas is being tested already"
+            raise ElegooCommandRefusedError(msg)
+        self._require_idle()
+        # Set here, so that a second press finds it running
+        self.canvas_tester.state = CanvasTest.RUNNING
+        self._canvas_test_task = asyncio.create_task(self.canvas_tester.run())
+        return 0
 
     async def load_filament(self) -> int:
         """Feed the filament of a spool that is not in a Canvas."""

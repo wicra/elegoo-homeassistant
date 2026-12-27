@@ -576,6 +576,9 @@ class PrinterData:
         self.selected_tray: int | None = None
         # What the printer remembers of its prints, the latest first (CC2)
         self.print_tasks: list[CC2PrintTask] = []
+        # The test of the Canvas, and what became of each tray in it (CC2)
+        self.canvas_test_state: str = "not_tested"
+        self.canvas_test_trays: dict[str, str] = {}
         # total_bytes, free_bytes and used_bytes of the printer's storage (CC2)
         self.storage: dict[str, int] = {}
 

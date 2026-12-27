@@ -374,6 +374,15 @@
       },
       "free_space": {
         "name": "空き容量"
+      },
+      "canvas_test": {
+        "name": "Canvasテスト",
+        "state": {
+          "not_tested": "未テスト",
+          "running": "実行中",
+          "passed": "合格",
+          "failed": "失敗"
+        }
       }
     },
     "select": {
@@ -423,6 +432,9 @@
       },
       "delete_selected_file": {
         "name": "選択したファイルを削除"
+      },
+      "test_canvas": {
+        "name": "Canvasをテスト"
       }
     },
     "binary_sensor": {

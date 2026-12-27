@@ -374,6 +374,15 @@
       },
       "free_space": {
         "name": "남은 공간"
+      },
+      "canvas_test": {
+        "name": "Canvas 테스트 결과",
+        "state": {
+          "not_tested": "테스트 안 함",
+          "running": "진행 중",
+          "passed": "통과",
+          "failed": "실패"
+        }
       }
     },
     "select": {
@@ -423,6 +432,9 @@
       },
       "delete_selected_file": {
         "name": "선택한 파일 삭제"
+      },
+      "test_canvas": {
+        "name": "Canvas 테스트"
       }
     },
     "binary_sensor": {

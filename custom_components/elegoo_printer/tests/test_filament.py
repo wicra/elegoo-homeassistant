@@ -211,6 +211,7 @@ def test_buttons_follow_the_trays() -> None:
         "load_tray_a3": True,
         "load_tray_a4": False,
         "unload_filament": True,
+        "test_canvas": True,
     }
     printing = _client(CC2_STATUS_PRINTING, CC2_SUBSTATUS_PRINTING)
     assert not any(d.available_fn(printing) for d in PRINTER_FDM_BUTTONS_CC2_CANVAS)

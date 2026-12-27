@@ -374,6 +374,15 @@
       },
       "free_space": {
         "name": "Voľné miesto"
+      },
+      "canvas_test": {
+        "name": "Test Canvas",
+        "state": {
+          "not_tested": "Netestované",
+          "running": "Prebieha",
+          "passed": "Úspešný",
+          "failed": "Neúspešný"
+        }
       }
     },
     "select": {
@@ -423,6 +432,9 @@
       },
       "delete_selected_file": {
         "name": "Odstrániť vybraný súbor"
+      },
+      "test_canvas": {
+        "name": "Otestovať Canvas"
       }
     },
     "binary_sensor": {
