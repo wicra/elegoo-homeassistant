@@ -369,6 +369,19 @@ data:
 - A tray without filament is refused before anything is sent: the printer would acknowledge it and act on tray A1 instead.
 - The same orders are on the device page as the **Load A1** to **Load A4** and **Unload Filament** buttons.
 
+### `set_tray_filament` (Centauri Carbon 2 with a Canvas)
+Tells the printer which filament is in a tray, as its own screen does. Nothing moves, but the printer takes the load and purge temperatures from it.
+
+```yaml
+action: elegoo_printer.set_tray_filament
+data:
+  entry_id: <config entry UUID>
+  tray: 2                    # Canvas tray 0-3 (A1-A4)
+  filament: "PLA"            # one of the names of the list in Developer Tools
+  color: "#AF7832"           # or [175, 120, 50]
+  brand: "ELEGOO"            # optional, default "Generic"
+```
+
 ### `upload_gcode` (Centauri Carbon 2 only)
 Uploads a G-code file **from the device you are using Home Assistant on** to the printer's local storage, and optionally starts it. In **Developer Tools → Actions** the `file` field opens a file picker (filtered to `.gcode`); the file goes to Home Assistant first and from there to the printer over the LAN, the way ElegooSlicer sends it (`PUT /upload` in 1 MB chunks). It then appears in the printer's file list and can be started with `start_print` or from the printer's screen.
 
@@ -458,7 +471,7 @@ actions:
       message: "{{ state_translated('sensor.<printer>_fault') }}"
 ```
 
-**Canvas trays (CC2):** **Load A1** to **Load A4** and **Unload Filament** feed a tray to the toolhead or pull it back, at rest or while a print is paused (see `load_filament` above).
+**Canvas trays (CC2):** **Load A1** to **Load A4** and **Unload Filament** feed a tray to the toolhead or pull it back, at rest or while a print is paused (see `load_filament` above). The **Canvas Auto-refill** switch lets the printer carry on from a matching tray when one runs out.
 
 **Build plate (FDM printers):** a sensor telling you which side of the build plate the current print is on — **Plate A** or **Plate B** — straight from the printer's own status report, so an automation or a dashboard card can tell where a job is running without anyone checking the machine. A printer that does not report the field shows **Unknown**; it is never guessed at, so **Unknown** means the printer stayed quiet rather than that something is wrong.
 

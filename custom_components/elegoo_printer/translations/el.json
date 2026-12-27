@@ -396,6 +396,11 @@
       "filament_at_toolhead": {
         "name": "Νήμα στην κεφαλή"
       }
+    },
+    "switch": {
+      "canvas_auto_refill": {
+        "name": "Αυτόματη αναπλήρωση Canvas"
+      }
     }
   }
 }
