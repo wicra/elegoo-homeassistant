@@ -86,6 +86,10 @@ def read_storage(answer: Any) -> dict[str, int]:
     """Read how full the storage is (method 1048), nothing when it does not say."""
     if not isinstance(answer, dict):
         return {}
+    # Firmware 02.01.01.04 answers for every storage at once, under "internal"
+    # and "usb", and leaves out what is free.
+    if isinstance(answer.get("internal"), dict):
+        answer = answer["internal"]
     total, free, used = (
         _number(answer.get(key)) for key in ("total_bytes", "free_bytes", "used_bytes")
     )

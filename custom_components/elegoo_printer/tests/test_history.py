@@ -193,6 +193,15 @@ def test_the_sensors() -> None:
         (DISK, 4_000_000_000),
         ({"total_bytes": 8.0e9, "free_bytes": "4000000000"}, 4_000_000_000),
         ({"total_bytes": 10, "used_bytes": 7}, 3),
+        # as a real printer answered, with a USB drive in it
+        (
+            {
+                "error_code": 0,
+                "internal": {"total_bytes": 511647744, "used_bytes": 516096},
+                "usb": {"total_bytes": 8036270080, "used_bytes": 1300656128},
+            },
+            511131648,
+        ),
         ({"total_bytes": 10, "used_bytes": 10, "free_bytes": 0}, 0),
         ({"error_code": 1003}, None),
         ({"total_bytes": 10}, None),
