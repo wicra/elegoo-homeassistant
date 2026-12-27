@@ -89,6 +89,9 @@ class FakePrinter:
                 raise ElegooPrinterNotConnectedError
             elif trouble == "refused":
                 return {"result": {"error_code": 1009}}
+            elif trouble == "refused with its reason":
+                self._show(CC2_STATUS_IDLE, (1242,))
+                return {"result": {"error_code": 1200}}
             elif trouble == "silent":
                 self._show(BUSY)
             elif trouble == "never":
@@ -183,6 +186,7 @@ def test_each_kind_of_trouble() -> None:
     for trouble, expected in (
         ("never", "filament_not_fed"),
         ("refused", "other"),
+        ("refused with its reason", "filament_not_unloading"),
         ("silent", "no_answer"),
         ("gone", "no_answer"),
     ):

@@ -19,6 +19,7 @@ Bring your Elegoo 3D printers into Home Assistant! This integration allows you t
 - [Configuration](#-configuration)
 - [Services](#️-services)
 - [Entities](#-entities)
+- [Remote page](#️-remote-page-centauri-carbon-2)
 - [Automation Blueprints](#-automation-blueprints)
 - [Contributing](#️-contributing)
 
@@ -32,6 +33,7 @@ Bring your Elegoo 3D printers into Home Assistant! This integration allows you t
 - **Print Thumbnails:** See an image of what you are currently printing directly in Home Assistant.
 - **Direct Printer Control:** Stop and pause prints, control temperatures, and adjust speeds.
 - **Local Proxy Server:** An optional built-in proxy that serves several printers from one address.
+- **Remote Page:** The Centauri Carbon 2's screen in Home Assistant's sidebar, with no dashboard to build.
 - **Automation Blueprints:** Includes a ready-to-use blueprint for print progress notifications.
 
 ---
@@ -524,6 +526,14 @@ tap_action:
 **Emergency Stop** cuts everything at once and is always available. The print is lost and the printer has to be restarted; to end a print normally, use **Stop Print**.
 
 **Build plate (FDM printers):** a sensor telling you which side of the build plate the current print is on — **Plate A** or **Plate B** — straight from the printer's own status report, so an automation or a dashboard card can tell where a job is running without anyone checking the machine. A printer that does not report the field shows **Unknown**; it is never guessed at, so **Unknown** means the printer stayed quiet rather than that something is wrong.
+
+## 🕹️ Remote page (Centauri Carbon 2)
+
+**3D printer** in Home Assistant's sidebar stands in for the printer's screen, on a phone as on a computer: camera, progress, pause, resume and stop; what stopped a print, in words, and what to do about it; load or take out a Canvas tray and test all four; temperatures, fans, light and speed; move and home the axes, level the plate and calibrate; print or delete a file; and the last prints with their timelapse videos.
+
+It appears by itself once a Centauri Carbon 2 is set up, and finds its entities even if they were renamed. Whatever moves the nozzle down to the plate, deletes something or ends a print asks first. **Measure the plate first** is off when a print is started from there, and remembered per browser. The page speaks English and French; other languages see it in English, with the states of the entities in their own.
+
+Whoever does not want it can hide it: Home Assistant lets each user edit the sidebar, by holding its title.
 
 ## 🤖 Automation Blueprints
 Includes a blueprint for mobile notifications. [Import it here.](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/danielcherubini/elegoo-homeassistant/blob/main/blueprints/automation/elegoo_printer/elegoo_printer_progress.yaml)

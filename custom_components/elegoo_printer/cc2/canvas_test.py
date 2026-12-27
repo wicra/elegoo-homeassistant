@@ -124,7 +124,9 @@ class CanvasTester:
         except PRINT_TRANSPORT_ERRORS:
             return "no_answer"
         if code != 0:
-            return CC2Fault.OTHER.value
+            # The fault it raised says more than its answer
+            new = [fault for fault in self._codes() if fault not in before]
+            return fault_of([*new, code]).value
         return await self._arrival(target, before)
 
     async def _arrival(self, target: int | None, before: tuple[int, ...]) -> str:
