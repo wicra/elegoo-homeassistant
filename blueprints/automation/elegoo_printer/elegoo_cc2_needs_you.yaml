@@ -1,0 +1,229 @@
+blueprint:
+  name: Elegoo Centauri Carbon 2 - The printer needs you
+  description: >-
+    Tells your phone what stopped a print, with a picture from the camera and
+    two buttons: one opens the Remote page, where the filament can be loaded
+    again, the other resumes the print. Also tells when the printer stays on
+    the same step for too long, such as a colour change that does not end.
+
+
+    The notification takes the words of the printer's entities, in the language
+    of Home Assistant. It goes away by itself once the printer is fine again.
+  domain: automation
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    fault_entity:
+      name: Fault sensor
+      description: The "Fault" sensor of the printer.
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: elegoo_printer
+              device_class: enum
+    stage_entity:
+      name: Stage sensor
+      description: The "Stage" sensor of the same printer.
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: elegoo_printer
+              device_class: enum
+    resume_entity:
+      name: Resume button
+      description: The "Resume Print" button of the same printer.
+      selector:
+        entity:
+          filter:
+            - domain: button
+              integration: elegoo_printer
+    notify_device:
+      name: Phone
+      description: The phone or tablet to tell, with the Home Assistant app.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    camera_entity:
+      name: Camera (optional)
+      description: The picture to show. Left empty, there is none.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - domain: camera
+    open_label:
+      name: Words of the button that opens the page
+      default: Open the remote
+    resume_label:
+      name: Words of the button that resumes
+      default: Resume
+    stuck_minutes:
+      name: Same step for too long
+      description: >-
+        Minutes after which heating, homing, loading filament and the like are
+        worth a look. Printing itself, a pause and the calibrations never count.
+      default: 20
+      selector:
+        number:
+          min: 5
+          max: 120
+          unit_of_measurement: min
+    tell_pauses:
+      name: Pauses without a fault too
+      description: >-
+        Also tell when the print is paused and the printer reports no fault, as
+        a pause written in the file does. Pausing it yourself counts as well.
+      default: false
+      selector:
+        boolean:
+
+mode: queued
+max: 10
+
+variables:
+  fault_entity: !input fault_entity
+  stage_entity: !input stage_entity
+  resume_entity: !input resume_entity
+  camera_entity: !input camera_entity
+  tell_pauses: !input tell_pauses
+  stuck_minutes: !input stuck_minutes
+  tag: "elegoo_needs_you_{{ device_id(fault_entity) }}"
+  resume_action: "ELEGOO_RESUME_{{ device_id(fault_entity) }}"
+  # Neither a fault nor the end of one: the printer does not answer
+  silent: ["unknown", "unavailable"]
+  fine: ["none"]
+
+triggers:
+  - trigger: state
+    id: fault
+    entity_id: !input fault_entity
+    to: null
+  - trigger: state
+    id: pause
+    entity_id: !input stage_entity
+    to: paused
+    for:
+      seconds: 10
+  - trigger: state
+    id: moved_on
+    entity_id: !input stage_entity
+    to: null
+  - trigger: state
+    id: stuck
+    entity_id: !input stage_entity
+    to: null
+    for:
+      minutes: !input stuck_minutes
+  - trigger: event
+    id: button
+    event_type: mobile_app_notification_action
+
+conditions:
+  - condition: template
+    value_template: >-
+      {% if trigger.id == 'button' %}
+        {{ trigger.event.data.action | default('') == resume_action }}
+      {% elif trigger.id == 'fault' %}
+        {{ trigger.to_state.state not in silent }}
+      {% elif trigger.id == 'pause' %}
+        {{ tell_pauses and states(fault_entity) in fine }}
+      {% elif trigger.id == 'stuck' %}
+        {{ trigger.to_state.state in ['starting', 'heating_bed', 'heating_nozzle',
+           'cooling', 'homing', 'leveling', 'checking_plate', 'pausing', 'resuming',
+           'stopping', 'cutting_filament', 'unloading_filament', 'loading_filament',
+           'purging_filament', 'filament_failed'] }}
+      {% else %}
+        {# Out of a pause, or of a step that was reported as too long #}
+        {{ trigger.from_state is not none and trigger.to_state.state not in silent
+           and states(fault_entity) in fine
+           and (trigger.from_state.state == 'paused'
+                or (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds()
+                   >= stuck_minutes * 60) }}
+      {% endif %}
+
+actions:
+  - choose:
+      - alias: The button of the notification resumes the print
+        conditions:
+          - condition: trigger
+            id: button
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ states(resume_entity) != 'unavailable' }}"
+            then:
+              - action: button.press
+                target:
+                  entity_id: !input resume_entity
+            else:
+              # Say so, rather than let a button do nothing
+              - device_id: !input notify_device
+                domain: mobile_app
+                type: notify
+                title: "{{ device_attr(fault_entity, 'name') }}"
+                message: "{{ state_translated(stage_entity) }}"
+                data:
+                  tag: "{{ tag }}"
+                  url: /elegoo-remote
+                  clickAction: /elegoo-remote
+
+      - alias: The printer is fine again
+        conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.id == 'moved_on' or
+                 (trigger.id == 'fault' and trigger.to_state.state in fine) }}
+        sequence:
+          - device_id: !input notify_device
+            domain: mobile_app
+            type: notify
+            message: clear_notification
+            data:
+              tag: "{{ tag }}"
+
+    default:
+      # A fault comes a moment before the pause it causes: say both at once.
+      - if:
+          - condition: trigger
+            id: fault
+        then:
+          - wait_template: "{{ states(stage_entity) in ['paused', 'idle', 'stopped', 'filament_failed'] }}"
+            timeout:
+              seconds: 30
+            continue_on_timeout: true
+          - condition: template
+            value_template: "{{ states(fault_entity) not in fine + silent }}"
+      - variables:
+          fault: "{{ states(fault_entity) not in fine + silent }}"
+          codes: "{{ (state_attr(fault_entity, 'codes') or []) | join(', ') }}"
+          stage: "{{ state_translated(stage_entity) }}"
+          open_button:
+            action: URI
+            title: !input open_label
+            uri: /elegoo-remote
+          resume_button:
+            action: "{{ resume_action }}"
+            title: !input resume_label
+      - device_id: !input notify_device
+        domain: mobile_app
+        type: notify
+        title: "{{ state_translated(fault_entity) if fault else stage }}"
+        message: >-
+          {{ device_attr(fault_entity, 'name_by_user') or device_attr(fault_entity, 'name') }}
+          {%- if fault %} · {{ stage }}{% if codes %} ({{ codes }}){% endif %}{% endif %}
+          {%- if trigger.id == 'stuck' %} · {{ (trigger.for.total_seconds() // 60) | int }} min{% endif %}
+        data:
+          tag: "{{ tag }}"
+          channel: "{{ device_attr(fault_entity, 'name') }}"
+          importance: high
+          sticky: true
+          alert_once: true
+          image: "{{ '/api/camera_proxy/' ~ camera_entity if camera_entity else '' }}"
+          url: /elegoo-remote
+          clickAction: /elegoo-remote
+          actions: "{{ [open_button, resume_button] if states(stage_entity) == 'paused' else [open_button] }}"
+          push:
+            interruption-level: time-sensitive
