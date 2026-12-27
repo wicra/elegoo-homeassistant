@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -14,6 +15,9 @@ from homeassistant.config_entries import ConfigEntryState
 from custom_components.elegoo_printer import definitions, remote
 from custom_components.elegoo_printer.cc2.client import ElegooCC2Client
 from custom_components.elegoo_printer.cc2.diagnosis import CC2Fault
+from custom_components.elegoo_printer.sdcp.exceptions import (
+    ElegooPrinterConnectionError,
+)
 from custom_components.elegoo_printer.sdcp.models.file_info import PrinterFile
 from custom_components.elegoo_printer.sdcp.models.printer import PrinterData
 
@@ -132,7 +136,7 @@ async def test_page_is_added_once_and_taken_away() -> None:
         assert re.search(r"\?v=[0-9a-f]{8}$", panel["module_url"])
         assert panel["sidebar_title"] == "Imprimante 3D"
         hass.http.async_register_static_paths.assert_awaited_once()
-        assert command.call_count == 4
+        assert command.call_count == 6
 
         remote.async_hide_remote(hass)
         remove.assert_called_once_with(hass, remote.PAGE)
@@ -272,6 +276,35 @@ def test_page_is_told_the_past_prints(tmp_path: Path) -> None:
     ]
     entry.runtime_data.print_log = None
     _ask(remote._ws_prints, entry).send_error.assert_called_once()
+
+
+async def test_an_app_lists_all_files_at_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The latest first, with their picture when there is one."""
+    client, entry = _printer_with_files(tmp_path)
+    client.printer_data.file_list["new.gcode"].created = datetime(
+        2026, 1, 2, tzinfo=UTC
+    )
+    client.get_file_list = AsyncMock(side_effect=ElegooPrinterConnectionError("off"))
+    monkeypatch.setattr(
+        remote, "async_sign_path", lambda _hass, path, _for: f"{path}?signed"
+    )
+    hass, connection = MagicMock(), MagicMock()
+    hass.config_entries.async_get_entry = {"one": entry}.get
+    ask = remote._ws_files.__wrapped__
+
+    await ask(hass, connection, {"id": 7, "entry_id": "one"})
+    files = connection.send_result.call_args.args[1]["files"]
+    assert [file["name"] for file in files] == ["new.gcode", "two.gcode"]
+    assert files[0]["picture"] is None
+    assert files[0]["weights"] == []
+    assert files[1]["picture"] == "/api/elegoo_printer/preview/one/abc.png?signed"
+    assert files[1]["weights"] == [1.5]
+    assert files[1]["size"] == 9
+
+    await ask(hass, connection, {"id": 8, "entry_id": "two"})
+    connection.send_error.assert_called_once()
 
 
 async def test_only_copies_are_served(tmp_path: Path) -> None:

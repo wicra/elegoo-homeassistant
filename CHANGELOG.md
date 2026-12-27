@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **G-code of any size, from another app**: `elegoo_printer/upload` on the websocket announces a file, which is then posted gzipped, in pieces, and handed to `upload_gcode`. Home Assistant's own file selector stops at 100 MB, as many tunnels do, and a cut on a phone used to lose the whole file. `elegoo_printer/files` lists the files on a Centauri Carbon 2 with their times, weights, colours and pictures.
 - **The print in 3D** on the Remote page: slide across the camera to see it being built layer by layer in the colours of its spools, turn it, zoom, go back in time or watch it grow. Home Assistant keeps a light copy of the latest files, because a Centauri Carbon 2 does not serve them while it prints.
 - **A history that lasts, and what is left on the spools**, for the Centauri Carbon 2: each print with its picture, result, duration and the grams it took from each tray. A number entity per tray holds the weight left; every print is taken off it when it ends, a stopped one for what it used. The Remote page warns before a print that needs more than what is left.
 - A **Remote page** in the sidebar for the Centauri Carbon 2, standing in for its screen: camera, progress, what went wrong and what to do about it, Canvas trays, temperatures, fans, light, speed, movements, calibrations, files, and the last prints with their videos. On a phone as on a computer, in English and French, with no dashboard to build and nothing else to install.
