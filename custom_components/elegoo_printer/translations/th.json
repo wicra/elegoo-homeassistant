@@ -302,6 +302,72 @@
           "b": "แผ่น B",
           "unknown": "ไม่ทราบ"
         }
+      },
+      "fault": {
+        "name": "ข้อผิดพลาด",
+        "state": {
+          "none": "ไม่มี",
+          "bed_not_heating": "ฐานพิมพ์ไม่ร้อน",
+          "nozzle_not_heating": "หัวฉีดไม่ร้อน",
+          "temperature_sensor": "เซ็นเซอร์อุณหภูมิมีปัญหา",
+          "overheated": "ร้อนเกินไป",
+          "chamber_too_hot": "ห้องพิมพ์ร้อนเกินไป",
+          "filament_runout": "เส้นพลาสติกหมด",
+          "filament_not_fed": "เส้นพลาสติกไปไม่ถึงหัวพิมพ์",
+          "filament_not_extruding": "ไม่มีพลาสติกออกจากหัวฉีด",
+          "filament_not_unloading": "เส้นพลาสติกไม่ถอยกลับ",
+          "filament_left_in_toolhead": "เส้นพลาสติกค้างในหัวพิมพ์",
+          "filament_not_cut": "เส้นพลาสติกไม่ถูกตัด",
+          "cutter_stuck": "ที่ตัดเส้นพลาสติกติดขัด",
+          "canvas_disconnected": "Canvas ไม่ได้เชื่อมต่อ",
+          "toolhead_cover_open": "ฝาครอบหัวพิมพ์หลุด",
+          "toolhead_disconnected": "หัวพิมพ์ไม่ตอบสนอง",
+          "motor_error": "มอเตอร์มีปัญหา",
+          "homing_failed": "กลับจุดเริ่มต้นไม่สำเร็จ",
+          "leveling_failed": "ปรับระดับฐานไม่สำเร็จ",
+          "sensor_error": "เซ็นเซอร์มีปัญหา",
+          "fan_error": "พัดลมมีปัญหา",
+          "vent_stuck": "ช่องระบายอากาศติดขัด",
+          "print_defect": "พบข้อบกพร่องของงานพิมพ์",
+          "object_on_plate": "มีวัตถุบนแผ่นพิมพ์",
+          "file_unreadable": "อ่านไฟล์พิมพ์ไม่ได้",
+          "storage_error": "ที่เก็บข้อมูลเต็มหรืออ่านไม่ได้",
+          "update_failed": "อัปเดตเครื่องพิมพ์ไม่สำเร็จ",
+          "system_error": "ข้อผิดพลาดของระบบ",
+          "other": "อื่น ๆ: ดูที่เครื่องพิมพ์"
+        }
+      },
+      "stage": {
+        "name": "ขั้นตอน",
+        "state": {
+          "idle": "ว่าง",
+          "starting": "กำลังเริ่ม",
+          "heating_bed": "กำลังให้ความร้อนฐาน",
+          "heating_nozzle": "กำลังให้ความร้อนหัวฉีด",
+          "cooling": "กำลังเย็นลง",
+          "homing": "กำลังกลับจุดเริ่มต้น",
+          "leveling": "กำลังปรับระดับ",
+          "checking_plate": "กำลังตรวจแผ่นพิมพ์",
+          "printing": "กำลังพิมพ์",
+          "complete": "เสร็จสิ้น",
+          "pausing": "กำลังหยุดชั่วคราว",
+          "paused": "หยุดชั่วคราว",
+          "resuming": "กำลังพิมพ์ต่อ",
+          "stopping": "กำลังหยุด",
+          "stopped": "หยุดแล้ว",
+          "cutting_filament": "กำลังตัดเส้นพลาสติก",
+          "unloading_filament": "กำลังนำเส้นพลาสติกออก",
+          "loading_filament": "กำลังโหลดเส้นพลาสติก",
+          "purging_filament": "กำลังไล่เส้นพลาสติก",
+          "filament_failed": "เปลี่ยนเส้นพลาสติกไม่สำเร็จ",
+          "pid_tuning": "กำลังปรับ PID",
+          "vibration_test": "กำลังทดสอบการสั่น",
+          "self_check": "กำลังตรวจสอบตัวเอง",
+          "receiving_file": "กำลังรับไฟล์",
+          "making_timelapse": "กำลังสร้างไทม์แลปส์",
+          "updating": "กำลังอัปเดต",
+          "emergency_stop": "หยุดฉุกเฉิน"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "นำเส้นพลาสติกออก"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "เส้นพลาสติกในหัวพิมพ์"
       }
     }
   }

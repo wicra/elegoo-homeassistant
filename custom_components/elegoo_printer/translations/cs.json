@@ -302,6 +302,72 @@
           "b": "Deska B",
           "unknown": "Neznámý"
         }
+      },
+      "fault": {
+        "name": "Závada",
+        "state": {
+          "none": "Žádná",
+          "bed_not_heating": "Podložka se nezahřívá",
+          "nozzle_not_heating": "Tryska se nezahřívá",
+          "temperature_sensor": "Problém s teplotním čidlem",
+          "overheated": "Přehřátí",
+          "chamber_too_hot": "Příliš horká komora",
+          "filament_runout": "Došel filament",
+          "filament_not_fed": "Filament nedorazil k tiskové hlavě",
+          "filament_not_extruding": "Z trysky nic nevychází",
+          "filament_not_unloading": "Filament se nevysouvá",
+          "filament_left_in_toolhead": "Filament zůstal v tiskové hlavě",
+          "filament_not_cut": "Filament nebyl uříznut",
+          "cutter_stuck": "Zaseknutý řezák filamentu",
+          "canvas_disconnected": "Canvas odpojen",
+          "toolhead_cover_open": "Uvolněný kryt tiskové hlavy",
+          "toolhead_disconnected": "Tisková hlava neodpovídá",
+          "motor_error": "Problém s motorem",
+          "homing_failed": "Najetí do výchozí polohy selhalo",
+          "leveling_failed": "Vyrovnání podložky selhalo",
+          "sensor_error": "Problém s čidlem",
+          "fan_error": "Problém s ventilátorem",
+          "vent_stuck": "Zaseknutá větrací klapka",
+          "print_defect": "Zjištěna vada tisku",
+          "object_on_plate": "Předmět na podložce",
+          "file_unreadable": "Tiskový soubor nelze přečíst",
+          "storage_error": "Úložiště je plné nebo nečitelné",
+          "update_failed": "Aktualizace tiskárny selhala",
+          "system_error": "Chyba systému",
+          "other": "Jiné: viz tiskárna"
+        }
+      },
+      "stage": {
+        "name": "Fáze",
+        "state": {
+          "idle": "Nečinná",
+          "starting": "Spouštění",
+          "heating_bed": "Ohřev podložky",
+          "heating_nozzle": "Ohřev trysky",
+          "cooling": "Chlazení",
+          "homing": "Najíždění do výchozí polohy",
+          "leveling": "Vyrovnávání",
+          "checking_plate": "Kontrola podložky",
+          "printing": "Tisk",
+          "complete": "Dokončeno",
+          "pausing": "Pozastavování",
+          "paused": "Pozastaveno",
+          "resuming": "Obnovování",
+          "stopping": "Zastavování",
+          "stopped": "Zastaveno",
+          "cutting_filament": "Řezání filamentu",
+          "unloading_filament": "Vysouvání filamentu",
+          "loading_filament": "Zavádění filamentu",
+          "purging_filament": "Proplach filamentu",
+          "filament_failed": "Výměna filamentu selhala",
+          "pid_tuning": "Ladění PID",
+          "vibration_test": "Test vibrací",
+          "self_check": "Vlastní kontrola",
+          "receiving_file": "Příjem souboru",
+          "making_timelapse": "Tvorba časosběru",
+          "updating": "Aktualizace",
+          "emergency_stop": "Nouzové zastavení"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Vysunout filament"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Filament v tiskové hlavě"
       }
     }
   }

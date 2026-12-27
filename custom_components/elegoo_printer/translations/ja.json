@@ -302,6 +302,72 @@
           "b": "プレート B",
           "unknown": "不明"
         }
+      },
+      "fault": {
+        "name": "異常",
+        "state": {
+          "none": "なし",
+          "bed_not_heating": "ベッドが加熱されません",
+          "nozzle_not_heating": "ノズルが加熱されません",
+          "temperature_sensor": "温度センサーの異常",
+          "overheated": "過熱",
+          "chamber_too_hot": "チャンバーが高温です",
+          "filament_runout": "フィラメント切れ",
+          "filament_not_fed": "フィラメントがヘッドに届きません",
+          "filament_not_extruding": "ノズルから出ません",
+          "filament_not_unloading": "フィラメントが戻りません",
+          "filament_left_in_toolhead": "ヘッドにフィラメントが残っています",
+          "filament_not_cut": "フィラメントが切断されていません",
+          "cutter_stuck": "カッターが固着しています",
+          "canvas_disconnected": "Canvasが未接続です",
+          "toolhead_cover_open": "ヘッドカバーが外れています",
+          "toolhead_disconnected": "ヘッドが応答しません",
+          "motor_error": "モーターの異常",
+          "homing_failed": "原点復帰に失敗しました",
+          "leveling_failed": "ベッドレベリングに失敗しました",
+          "sensor_error": "センサーの異常",
+          "fan_error": "ファンの異常",
+          "vent_stuck": "通気口が動きません",
+          "print_defect": "造形不良を検出しました",
+          "object_on_plate": "プレート上に物があります",
+          "file_unreadable": "印刷ファイルを読み取れません",
+          "storage_error": "ストレージの空きがないか読み取れません",
+          "update_failed": "プリンターの更新に失敗しました",
+          "system_error": "システムエラー",
+          "other": "その他:プリンターを確認"
+        }
+      },
+      "stage": {
+        "name": "段階",
+        "state": {
+          "idle": "待機中",
+          "starting": "起動中",
+          "heating_bed": "ベッド加熱中",
+          "heating_nozzle": "ノズル加熱中",
+          "cooling": "冷却中",
+          "homing": "原点復帰中",
+          "leveling": "レベリング中",
+          "checking_plate": "プレート確認中",
+          "printing": "印刷中",
+          "complete": "完了",
+          "pausing": "一時停止処理中",
+          "paused": "一時停止",
+          "resuming": "再開中",
+          "stopping": "停止処理中",
+          "stopped": "停止",
+          "cutting_filament": "フィラメント切断中",
+          "unloading_filament": "フィラメント排出中",
+          "loading_filament": "フィラメント装填中",
+          "purging_filament": "フィラメントパージ中",
+          "filament_failed": "フィラメント交換失敗",
+          "pid_tuning": "PID調整中",
+          "vibration_test": "振動テスト中",
+          "self_check": "自己診断中",
+          "receiving_file": "ファイル受信中",
+          "making_timelapse": "タイムラプス作成中",
+          "updating": "更新中",
+          "emergency_stop": "緊急停止"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "フィラメントをアンロード"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "ヘッドのフィラメント"
       }
     }
   }

@@ -302,6 +302,72 @@
           "b": "Platte B",
           "unknown": "Unbekannt"
         }
+      },
+      "fault": {
+        "name": "Störung",
+        "state": {
+          "none": "Keine",
+          "bed_not_heating": "Druckbett heizt nicht",
+          "nozzle_not_heating": "Düse heizt nicht",
+          "temperature_sensor": "Problem mit Temperatursensor",
+          "overheated": "Überhitzt",
+          "chamber_too_hot": "Bauraum zu heiß",
+          "filament_runout": "Filament aufgebraucht",
+          "filament_not_fed": "Filament erreicht den Druckkopf nicht",
+          "filament_not_extruding": "Es kommt nichts aus der Düse",
+          "filament_not_unloading": "Filament wird nicht zurückgezogen",
+          "filament_left_in_toolhead": "Filamentrest im Druckkopf",
+          "filament_not_cut": "Filament nicht abgeschnitten",
+          "cutter_stuck": "Filamentschneider klemmt",
+          "canvas_disconnected": "Canvas getrennt",
+          "toolhead_cover_open": "Abdeckung des Druckkopfs ist ab",
+          "toolhead_disconnected": "Druckkopf antwortet nicht",
+          "motor_error": "Motorproblem",
+          "homing_failed": "Referenzfahrt fehlgeschlagen",
+          "leveling_failed": "Bettnivellierung fehlgeschlagen",
+          "sensor_error": "Sensorproblem",
+          "fan_error": "Lüfterproblem",
+          "vent_stuck": "Lüftungsklappe klemmt",
+          "print_defect": "Druckfehler erkannt",
+          "object_on_plate": "Gegenstand auf der Druckplatte",
+          "file_unreadable": "Druckdatei nicht lesbar",
+          "storage_error": "Speicher voll oder nicht lesbar",
+          "update_failed": "Druckerupdate fehlgeschlagen",
+          "system_error": "Systemfehler",
+          "other": "Sonstiges: siehe Drucker"
+        }
+      },
+      "stage": {
+        "name": "Schritt",
+        "state": {
+          "idle": "Leerlauf",
+          "starting": "Startet",
+          "heating_bed": "Druckbett heizt",
+          "heating_nozzle": "Düse heizt",
+          "cooling": "Kühlt ab",
+          "homing": "Referenzfahrt",
+          "leveling": "Nivellierung",
+          "checking_plate": "Druckplatte wird geprüft",
+          "printing": "Druckt",
+          "complete": "Fertig",
+          "pausing": "Wird pausiert",
+          "paused": "Pausiert",
+          "resuming": "Wird fortgesetzt",
+          "stopping": "Wird gestoppt",
+          "stopped": "Gestoppt",
+          "cutting_filament": "Filament wird geschnitten",
+          "unloading_filament": "Filament wird entladen",
+          "loading_filament": "Filament wird geladen",
+          "purging_filament": "Filament wird gespült",
+          "filament_failed": "Filamentwechsel fehlgeschlagen",
+          "pid_tuning": "PID-Abstimmung",
+          "vibration_test": "Vibrationstest",
+          "self_check": "Selbsttest",
+          "receiving_file": "Datei wird empfangen",
+          "making_timelapse": "Zeitraffer wird erstellt",
+          "updating": "Aktualisierung",
+          "emergency_stop": "Notaus"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Filament entladen"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Filament im Druckkopf"
       }
     }
   }

@@ -445,6 +445,21 @@ The integration provides a comprehensive set of entities including **Live Camera
 
 **Print file (CC2):** a select listing the G-code files in the printer's local storage, read over MQTT (method 1044) every ten minutes and on the **Refresh File List** button. Choosing a file does not start it: press **Print Selected File**, which prints from the tray chosen in **Print Tray** (Automatic or A1-A4, Canvas printers only) with bed leveling on, as in the slicer - or pass the select's state to `start_print` as `filename` to skip leveling.
 
+**Fault, stage and filament (CC2):** **Fault** says in words why the printer stopped (its `codes` attribute holds the printer's own numbers), **Stage** the step it is on, including each step of a colour change, and **Filament at Toolhead** whether the runout sensor sees filament. A notification that tells you what to do before you walk to the printer:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: sensor.<printer>_fault
+    not_to: ["none", "unknown", "unavailable"]
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ state_translated('sensor.<printer>_fault') }}"
+```
+
+**Canvas trays (CC2):** **Load A1** to **Load A4** and **Unload Filament** feed a tray to the toolhead or pull it back, at rest or while a print is paused (see `load_filament` above).
+
 **Build plate (FDM printers):** a sensor telling you which side of the build plate the current print is on — **Plate A** or **Plate B** — straight from the printer's own status report, so an automation or a dashboard card can tell where a job is running without anyone checking the machine. A printer that does not report the field shows **Unknown**; it is never guessed at, so **Unknown** means the printer stayed quiet rather than that something is wrong.
 
 ## 🤖 Automation Blueprints

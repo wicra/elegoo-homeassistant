@@ -302,6 +302,72 @@
           "b": "Płyta B",
           "unknown": "Nieznany"
         }
+      },
+      "fault": {
+        "name": "Usterka",
+        "state": {
+          "none": "Brak",
+          "bed_not_heating": "Stół się nie nagrzewa",
+          "nozzle_not_heating": "Dysza się nie nagrzewa",
+          "temperature_sensor": "Problem z czujnikiem temperatury",
+          "overheated": "Przegrzanie",
+          "chamber_too_hot": "Zbyt gorąca komora",
+          "filament_runout": "Brak filamentu",
+          "filament_not_fed": "Filament nie dociera do głowicy",
+          "filament_not_extruding": "Nic nie wychodzi z dyszy",
+          "filament_not_unloading": "Filament się nie wycofuje",
+          "filament_left_in_toolhead": "Filament pozostał w głowicy",
+          "filament_not_cut": "Filament nie został ucięty",
+          "cutter_stuck": "Zacięty obcinak filamentu",
+          "canvas_disconnected": "Canvas odłączony",
+          "toolhead_cover_open": "Zdjęta osłona głowicy",
+          "toolhead_disconnected": "Głowica nie odpowiada",
+          "motor_error": "Problem z silnikiem",
+          "homing_failed": "Bazowanie nie powiodło się",
+          "leveling_failed": "Poziomowanie stołu nie powiodło się",
+          "sensor_error": "Problem z czujnikiem",
+          "fan_error": "Problem z wentylatorem",
+          "vent_stuck": "Zacięta klapa wentylacyjna",
+          "print_defect": "Wykryto wadę wydruku",
+          "object_on_plate": "Przedmiot na płycie",
+          "file_unreadable": "Nie można odczytać pliku wydruku",
+          "storage_error": "Pamięć pełna lub nieczytelna",
+          "update_failed": "Aktualizacja drukarki nie powiodła się",
+          "system_error": "Błąd systemu",
+          "other": "Inne: sprawdź drukarkę"
+        }
+      },
+      "stage": {
+        "name": "Etap",
+        "state": {
+          "idle": "Bezczynna",
+          "starting": "Uruchamianie",
+          "heating_bed": "Nagrzewanie stołu",
+          "heating_nozzle": "Nagrzewanie dyszy",
+          "cooling": "Chłodzenie",
+          "homing": "Bazowanie",
+          "leveling": "Poziomowanie",
+          "checking_plate": "Sprawdzanie płyty",
+          "printing": "Drukowanie",
+          "complete": "Zakończono",
+          "pausing": "Wstrzymywanie",
+          "paused": "Wstrzymano",
+          "resuming": "Wznawianie",
+          "stopping": "Zatrzymywanie",
+          "stopped": "Zatrzymano",
+          "cutting_filament": "Cięcie filamentu",
+          "unloading_filament": "Wyładowywanie filamentu",
+          "loading_filament": "Ładowanie filamentu",
+          "purging_filament": "Płukanie filamentu",
+          "filament_failed": "Zmiana filamentu nie powiodła się",
+          "pid_tuning": "Strojenie PID",
+          "vibration_test": "Test wibracji",
+          "self_check": "Autotest",
+          "receiving_file": "Odbieranie pliku",
+          "making_timelapse": "Tworzenie timelapse",
+          "updating": "Aktualizacja",
+          "emergency_stop": "Zatrzymanie awaryjne"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Wyładuj filament"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Filament w głowicy"
       }
     }
   }

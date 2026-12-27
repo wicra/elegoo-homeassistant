@@ -257,6 +257,11 @@ class PrinterStatus:
         current_fan_speed (CurrentFanSpeed): The current fan speed.
         light_status (LightStatus): The status of the lights.
         print_info (PrintInfo): Information about the current print job.
+        stage (str | None): The step the printer is on, for a Centauri Carbon 2.
+        fault_codes (list[int] | None): What it reports as wrong, for a
+            Centauri Carbon 2; None for a printer that has no such list.
+        filament_at_toolhead (bool | None): Whether the runout sensor sees
+            filament, or None when the printer does not say.
 
     """
 
@@ -284,6 +289,11 @@ class PrinterStatus:
             self.current_status: ElegooMachineStatus | None = (
                 ElegooMachineStatus.from_list(current_status_data)
             )
+
+        # Only a Centauri Carbon 2 reports these; its own mapper fills them in
+        self.stage: str | None = None
+        self.fault_codes: list[int] | None = None
+        self.filament_at_toolhead: bool | None = None
 
         # Generic Status
         self.previous_status: int = status.get("PreviousStatus", 0)

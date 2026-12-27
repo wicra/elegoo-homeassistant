@@ -302,6 +302,72 @@
           "b": "Plaat B",
           "unknown": "Onbekend"
         }
+      },
+      "fault": {
+        "name": "Storing",
+        "state": {
+          "none": "Geen",
+          "bed_not_heating": "Printbed wordt niet warm",
+          "nozzle_not_heating": "Nozzle wordt niet warm",
+          "temperature_sensor": "Probleem met temperatuursensor",
+          "overheated": "Oververhit",
+          "chamber_too_hot": "Kamer te heet",
+          "filament_runout": "Filament op",
+          "filament_not_fed": "Filament bereikt de printkop niet",
+          "filament_not_extruding": "Er komt niets uit de nozzle",
+          "filament_not_unloading": "Filament komt niet terug",
+          "filament_left_in_toolhead": "Filament achtergebleven in de printkop",
+          "filament_not_cut": "Filament niet afgesneden",
+          "cutter_stuck": "Filamentsnijder zit vast",
+          "canvas_disconnected": "Canvas niet verbonden",
+          "toolhead_cover_open": "Kap van de printkop zit los",
+          "toolhead_disconnected": "Printkop reageert niet",
+          "motor_error": "Motorprobleem",
+          "homing_failed": "Homing mislukt",
+          "leveling_failed": "Bed nivelleren mislukt",
+          "sensor_error": "Sensorprobleem",
+          "fan_error": "Ventilatorprobleem",
+          "vent_stuck": "Ventilatieklep zit vast",
+          "print_defect": "Printfout gedetecteerd",
+          "object_on_plate": "Voorwerp op de plaat",
+          "file_unreadable": "Printbestand onleesbaar",
+          "storage_error": "Opslag vol of onleesbaar",
+          "update_failed": "Printerupdate mislukt",
+          "system_error": "Systeemfout",
+          "other": "Overig: zie de printer"
+        }
+      },
+      "stage": {
+        "name": "Stap",
+        "state": {
+          "idle": "Inactief",
+          "starting": "Starten",
+          "heating_bed": "Bed verwarmen",
+          "heating_nozzle": "Nozzle verwarmen",
+          "cooling": "Afkoelen",
+          "homing": "Homing",
+          "leveling": "Nivelleren",
+          "checking_plate": "Plaat controleren",
+          "printing": "Printen",
+          "complete": "Voltooid",
+          "pausing": "Pauzeren",
+          "paused": "Gepauzeerd",
+          "resuming": "Hervatten",
+          "stopping": "Stoppen",
+          "stopped": "Gestopt",
+          "cutting_filament": "Filament afsnijden",
+          "unloading_filament": "Filament uitvoeren",
+          "loading_filament": "Filament laden",
+          "purging_filament": "Filament spoelen",
+          "filament_failed": "Filamentwissel mislukt",
+          "pid_tuning": "PID-afstelling",
+          "vibration_test": "Trillingstest",
+          "self_check": "Zelftest",
+          "receiving_file": "Bestand ontvangen",
+          "making_timelapse": "Timelapse maken",
+          "updating": "Bijwerken",
+          "emergency_stop": "Noodstop"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Filament uitvoeren"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Filament in de printkop"
       }
     }
   }

@@ -302,6 +302,72 @@
           "b": "Placa B",
           "unknown": "Desconocido"
         }
+      },
+      "fault": {
+        "name": "Fallo",
+        "state": {
+          "none": "Ninguno",
+          "bed_not_heating": "La cama no calienta",
+          "nozzle_not_heating": "La boquilla no calienta",
+          "temperature_sensor": "Problema con el sensor de temperatura",
+          "overheated": "Sobrecalentamiento",
+          "chamber_too_hot": "Cámara demasiado caliente",
+          "filament_runout": "Sin filamento",
+          "filament_not_fed": "El filamento no llega al cabezal",
+          "filament_not_extruding": "No sale nada de la boquilla",
+          "filament_not_unloading": "El filamento no se retira",
+          "filament_left_in_toolhead": "Filamento atrapado en el cabezal",
+          "filament_not_cut": "Filamento sin cortar",
+          "cutter_stuck": "Cortador de filamento atascado",
+          "canvas_disconnected": "Canvas desconectado",
+          "toolhead_cover_open": "Tapa del cabezal suelta",
+          "toolhead_disconnected": "El cabezal no responde",
+          "motor_error": "Problema de motor",
+          "homing_failed": "Error al buscar el origen",
+          "leveling_failed": "Error de nivelación de la cama",
+          "sensor_error": "Problema de sensor",
+          "fan_error": "Problema de ventilador",
+          "vent_stuck": "Rejilla de ventilación atascada",
+          "print_defect": "Defecto de impresión detectado",
+          "object_on_plate": "Objeto sobre la placa",
+          "file_unreadable": "Archivo de impresión ilegible",
+          "storage_error": "Almacenamiento lleno o ilegible",
+          "update_failed": "Error al actualizar la impresora",
+          "system_error": "Error del sistema",
+          "other": "Otro: consulte la impresora"
+        }
+      },
+      "stage": {
+        "name": "Etapa",
+        "state": {
+          "idle": "En reposo",
+          "starting": "Iniciando",
+          "heating_bed": "Calentando la cama",
+          "heating_nozzle": "Calentando la boquilla",
+          "cooling": "Enfriando",
+          "homing": "Buscando el origen",
+          "leveling": "Nivelando",
+          "checking_plate": "Comprobando la placa",
+          "printing": "Imprimiendo",
+          "complete": "Terminado",
+          "pausing": "Pausando",
+          "paused": "En pausa",
+          "resuming": "Reanudando",
+          "stopping": "Deteniendo",
+          "stopped": "Detenido",
+          "cutting_filament": "Cortando filamento",
+          "unloading_filament": "Descargando filamento",
+          "loading_filament": "Cargando filamento",
+          "purging_filament": "Purgando filamento",
+          "filament_failed": "Cambio de filamento fallido",
+          "pid_tuning": "Ajuste PID",
+          "vibration_test": "Prueba de vibración",
+          "self_check": "Autocomprobación",
+          "receiving_file": "Recibiendo archivo",
+          "making_timelapse": "Creando el timelapse",
+          "updating": "Actualizando",
+          "emergency_stop": "Parada de emergencia"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Descargar filamento"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Filamento en el cabezal"
       }
     }
   }
