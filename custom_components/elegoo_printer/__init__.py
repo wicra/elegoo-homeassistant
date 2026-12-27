@@ -479,6 +479,8 @@ async def _async_order(
             "error_code": code,
             "error": f"The printer refused (error_code {code})",
         }
+    if entry := hass.config_entries.async_get_entry(entry_id):
+        entry.runtime_data.coordinator.async_watch()
     return {"success": True, "message": f"{doing}: accepted by the printer"}
 
 

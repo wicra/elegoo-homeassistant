@@ -12,7 +12,7 @@ a config entry that fails to set up. All doubles come from conftest.
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock
 
@@ -347,3 +347,43 @@ def test_clamp_poll_interval_clamps_and_passes_usable_values() -> None:
     assert type(_clamp_poll_interval(3601)) is float
     assert _clamp_poll_interval(45) == 45.0
     assert _clamp_poll_interval(45.5) == 45.5
+
+
+async def test_a_watched_printer_is_followed_closely_even_at_rest(
+    hass: MagicMock, entry: SimpleNamespace
+) -> None:
+    """An axis that moves leaves the printer idle: it must not show 30s late."""
+    entry.runtime_data.api.async_get_printer_data.return_value = _status([0])
+    coordinator = _make_coordinator(hass, entry)
+    await coordinator.async_refresh()
+    assert coordinator.update_interval == timedelta(seconds=30)
+
+    hass.async_create_task = MagicMock(side_effect=lambda coro: coro.close())
+    coordinator.async_watch()
+    # It does not wait for the slow poll that is already planned
+    hass.async_create_task.assert_called_once()
+    await coordinator.async_refresh()
+    assert coordinator.update_interval == timedelta(seconds=2)
+
+    coordinator._watched_until = datetime.now(UTC)
+    await coordinator.async_refresh()
+    assert coordinator.update_interval == timedelta(seconds=30)
+
+
+async def test_watching_does_not_hurry_a_printer_that_is_off(
+    hass: MagicMock, entry: SimpleNamespace
+) -> None:
+    """A page left open does not hammer a printer that is switched off."""
+    entry.runtime_data.api.async_get_printer_data.side_effect = (
+        ElegooPrinterConnectionError("off")
+    )
+    entry.runtime_data.api.reconnect.return_value = False
+    coordinator = _make_coordinator(hass, entry)
+    await coordinator.async_refresh()
+    hass.async_create_task = MagicMock()
+
+    coordinator.async_watch()
+    await coordinator.async_refresh()
+
+    hass.async_create_task.assert_not_called()
+    assert coordinator.update_interval == timedelta(seconds=30)

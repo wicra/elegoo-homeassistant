@@ -76,6 +76,8 @@ def _ws_remote(
             entry.runtime_data.api.client, ElegooCC2Client
         ):
             continue
+        # The page asks again as long as it is open: show it what happens now
+        entry.runtime_data.coordinator.async_watch()
         prefix = f"{entry.data[CONF_ID]}_"
         entities = er.async_entries_for_config_entry(registry, entry.entry_id)
         printers.append(

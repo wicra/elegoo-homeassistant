@@ -70,6 +70,9 @@ WEBSOCKET_PORT = 3030
 # overridable per printer via CONF_IDLE_POLL_INTERVAL.
 POLL_INTERVAL_ACTIVE_SECONDS = 2
 POLL_INTERVAL_OFFLINE_SECONDS = 30
+# How long an order, or a look at the remote page, keeps an idle printer at the
+# active interval. The page asks again every 30 seconds.
+POLL_WATCHED_SECONDS = 60
 DEFAULT_IDLE_POLL_INTERVAL_SECONDS = 30
 # The bounds the options form offers and the coordinator re-enforces, because a
 # hand-edited entry can hold anything. An idle poll cannot be faster than the

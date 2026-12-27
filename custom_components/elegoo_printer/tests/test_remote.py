@@ -42,7 +42,9 @@ def _entry(client: object, state: ConfigEntryState = ConfigEntryState.LOADED) ->
         title="Printer",
         data={"id": "abc"},
         state=state,
-        runtime_data=SimpleNamespace(api=SimpleNamespace(client=client)),
+        runtime_data=SimpleNamespace(
+            api=SimpleNamespace(client=client), coordinator=MagicMock()
+        ),
     )
 
 
@@ -66,8 +68,9 @@ def _list_printers(entry: object, entities: list[object]) -> dict:
 
 def test_page_learns_which_entity_is_which() -> None:
     """A renamed entity is still found, one the user disabled is left out."""
+    entry = _entry(MagicMock(spec=ElegooCC2Client))
     result = _list_printers(
-        _entry(MagicMock(spec=ElegooCC2Client)),
+        entry,
         [
             _entity("fault", "sensor.renamed_by_the_user"),
             _entity("box_fan", "fan.box", disabled_by="user"),
@@ -81,6 +84,8 @@ def test_page_learns_which_entity_is_which() -> None:
             "entities": {"fault": "sensor.renamed_by_the_user"},
         }
     ]
+    # Someone is looking
+    entry.runtime_data.coordinator.async_watch.assert_called_once()
 
 
 @pytest.mark.parametrize(
