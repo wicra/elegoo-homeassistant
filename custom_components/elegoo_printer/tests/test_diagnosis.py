@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
@@ -10,6 +11,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from custom_components.elegoo_printer.cc2 import const
+from custom_components.elegoo_printer.cc2.client import ElegooCC2Client
 from custom_components.elegoo_printer.cc2.diagnosis import (
     CC2Fault,
     CC2Stage,
@@ -22,7 +24,7 @@ from custom_components.elegoo_printer.definitions import (
     PRINTER_BINARY_STATUS_CC2,
     PRINTER_STATUS_CC2,
 )
-from custom_components.elegoo_printer.sdcp.models.printer import PrinterData
+from custom_components.elegoo_printer.sdcp.models.printer import Printer, PrinterData
 from custom_components.elegoo_printer.sdcp.models.status import PrinterStatus
 
 TRANSLATIONS = Path(__file__).parent.parent / "translations"
@@ -155,6 +157,33 @@ def test_sensors_explain_a_pause() -> None:
     entity = MagicMock()
     entity.coordinator.data = data
     assert PRINTER_STATUS_CC2[0].extra_attributes(entity) == {"codes": [1242]}
+
+
+def test_a_fault_that_lasts_two_seconds_is_remembered() -> None:
+    """As code 1242 did on a real printer, after a tray that did not feed."""
+    client = ElegooCC2Client("192.0.2.5", "TESTSN", printer=Printer())
+
+    def report(*codes: int) -> dict[str, Any]:
+        client._cached_status = {
+            "machine_status": _machine(1, 0, exception_status=list(codes))
+        }
+        client._update_printer_status()
+        entity = MagicMock()
+        entity.coordinator.data = client.printer_data
+        return PRINTER_STATUS_CC2[0].extra_attributes(entity)
+
+    assert report() == {"codes": []}
+    first = report(1242)
+    assert first["codes"] == first["last_codes"] == [1242]
+    assert first["last_fault"] == "filament_not_unloading"
+    assert datetime.fromisoformat(first["last_time"]).tzinfo
+    assert report() == {**first, "codes": []}
+    # the time is that of its beginning
+    client.printer_data.last_fault["last_time"] = "then"
+    client._update_printer_status()
+    assert report(1210)["last_time"] != "then"
+    client.printer_data.last_fault["last_time"] = "then"
+    assert report(1210)["last_time"] == "then"
 
 
 def test_sensors_of_a_printer_that_is_fine() -> None:

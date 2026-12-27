@@ -265,6 +265,7 @@ SERVICE_START_PRINT_SCHEMA = vol.Schema(
         # default matches ElegooSlicer, which sends printer_check: true on
         # every job; users who want a faster reprint pass false.
         vol.Optional("bed_leveling", default=True): bool,
+        vol.Optional("check_trays", default=False): bool,
     }
 )
 
@@ -277,8 +278,9 @@ async def _async_start_print(hass: HomeAssistant, call: ServiceCall) -> dict:  #
     CMD_START_PRINT crashed the first-gen Centauri Carbon (#297). Accepts
     ``entry_id``, ``filename``, optional ``tray`` (0-based Canvas tray mapped
     to every G-code tool the file reports) or ``tool_map`` (one tray per tool,
-    for a multi-colour file; exclusive with ``tray``) and ``bed_leveling``
-    (default on, as the slicer does), and returns a
+    for a multi-colour file; exclusive with ``tray``), ``bed_leveling``
+    (default on, as the slicer does) and ``check_trays`` (default off: loads the
+    trays the print needs first, and starts it only if they feed), and returns a
     definitive ``{success, message|error}`` result (supports_response=optional).
     """
     entry_id = call.data["entry_id"]
@@ -333,10 +335,12 @@ async def _async_start_print(hass: HomeAssistant, call: ServiceCall) -> dict:  #
     # Passed only when given, so a call without it reaches the client exactly as
     # it did before `tool_map` existed.
     extra = {"tool_map": tool_map} if tool_map is not None else {}
+    check = call.data.get("check_trays", False)
+    start = client.print_once_checked if check else client.print_start
     try:
-        code = await client.print_start(
-            filename, tray_id=tray, bed_leveling=bed_leveling, **extra
-        )
+        code = await start(filename, tray_id=tray, bed_leveling=bed_leveling, **extra)
+    except ElegooCommandRefusedError as err:
+        return {"success": False, "error": str(err)}
     except (ElegooPrinterNotConnectedError, ElegooPrinterConnectionError) as err:
         LOGGER.warning("start_print failed for entry %s: %r", entry_id, err)
         return {
@@ -344,6 +348,12 @@ async def _async_start_print(hass: HomeAssistant, call: ServiceCall) -> dict:  #
             "error": f"Printer not reachable ({err.__class__.__name__})",
         }
 
+    if check:
+        entry.runtime_data.coordinator.async_watch()
+        return {
+            "success": True,
+            "message": f"{filename} starts once the trays it needs have been tried",
+        }
     return _start_print_result(code, filename)
 
 

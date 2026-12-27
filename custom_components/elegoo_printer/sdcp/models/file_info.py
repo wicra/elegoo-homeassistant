@@ -59,6 +59,17 @@ class PrinterFile:
             }
         )
 
+        # What the file was sliced for, one entry per tool, for people to read
+        self.filaments: list[dict[str, Any]] = [
+            {
+                "t": entry["t"],
+                "color": str(entry.get("color") or ""),
+                "name": str(entry.get("name") or ""),
+            }
+            for entry in data.get("color_map") or []
+            if isinstance(entry, dict) and entry.get("t") in self.tools
+        ]
+
     def __repr__(self) -> str:
         """Return a compact representation for logs."""
         return f"PrinterFile({self.name!r}, {self.size} bytes, {self.print_time} s)"

@@ -331,6 +331,7 @@ data:
   filename: "benchy.gcode"   # exact name from the printer's file list
   tray: 2                    # optional, Canvas tray 0-3 (A1-A4), mapped to every G-code tool the file uses
   bed_leveling: true         # optional, default true: auto bed leveling first (~3 min), as the slicer does
+  check_trays: false         # optional, default false: load the trays it needs first, and start only if they feed
 ```
 
 For a **multi-colour file** where each tool needs its own tray, give `tool_map` instead of `tray`:
@@ -349,6 +350,7 @@ data:
 - `tray` is validated by Home Assistant, **not by the printer** - an out-of-range tray is acknowledged with `error_code` 0 and silently printed from tray 0. The tray is mapped to **every** G-code tool the file's listing reports (its `color_map`); a file whose tool list the printer never reported maps its first tool. Whether the printer honours a complete multi-tool map is **not yet confirmed on hardware** - see #435, which stays open until someone can watch which tray a multi-tool print actually consumes.
 - `tool_map` is sent as a complete `slot_map`, one entry per tool, and replaces `tray`. List **every** tool the file uses (the `T` numbers of its colour list - they need not be consecutive: a file using filaments 1 and 3 uses tools 0 and 2). A tool listed twice is rejected, and each tray is validated like `tray`. Home Assistant cannot check the list against the file, and what the printer does with a tool you leave out is not documented.
 - `bed_leveling` maps to the protocol's `printer_check`, which ElegooSlicer sends on every job - so it defaults to on. `false` is sent as `false`, which is how the slicer's own unchecked box does it and the only way to stop the printer levelling: leaving the key out lets it decide, and it has been observed levelling for 196 s even when the previous print used the same bed temperature.
+- `check_trays` loads each tray the print needs to the head before it starts, about a minute per tray, and does not start it if one does not feed. Without `tray` or `tool_map` the printer picks the tray, so every tray that has filament is tried. The response comes at once; the **Canvas Test** sensor says how it goes, with the file in its `print_file` attribute until it is printing. If the sensor says *Failed*, nothing was started.
 - Not available for the first-generation Centauri Carbon or resin printers, where the equivalent SDCP command crashed the printer (#297).
 
 ### `load_filament` and `unload_filament` (Centauri Carbon 2 with a Canvas)
@@ -370,6 +372,7 @@ data:
 
 - Only while the printer is **at rest or paused**. During a print the firmware moves the filament itself.
 - The printer heats the nozzle first, so a load or an unload lasts a minute or more. The response says whether the printer took the order; the **Current Status** sensor shows `loading_unloading` until it is done.
+- A load that does not get through is tried **once more** by itself. If that fails too, the nozzle is turned off, which the printer does not do, unless it was on before or a print is paused. The attributes of the **Canvas Test** sensor say what became of the tray.
 - A tray without filament is refused before anything is sent: the printer would acknowledge it and act on tray A1 instead.
 - The same orders are on the device page as the **Load A1** to **Load A4** and **Unload Filament** buttons.
 
@@ -495,7 +498,7 @@ The integration provides a comprehensive set of entities including **Live Camera
 
 **Print file (CC2):** a select listing the G-code files in the printer's local storage, read over MQTT (method 1044) every ten minutes and on the **Refresh File List** button. Choosing a file does not start it: press **Print Selected File**, which prints from the tray chosen in **Print Tray** (Automatic or A1-A4, Canvas printers only) with bed leveling on, as in the slicer - or pass the select's state to `start_print` as `filename` to skip leveling.
 
-**Fault, stage and filament (CC2):** **Fault** says in words why the printer stopped (its `codes` attribute holds the printer's own numbers), **Stage** the step it is on, including each step of a colour change, and **Filament at Toolhead** whether the runout sensor sees filament. A notification that tells you what to do before you walk to the printer:
+**Fault, stage and filament (CC2):** **Fault** says in words why the printer stopped (its `codes` attribute holds the printer's own numbers, and `last_fault`, `last_codes` and `last_time` the latest one once it is over: a tray that does not feed is reported for two seconds only when nothing is printing), **Stage** the step it is on, including each step of a colour change, and **Filament at Toolhead** whether the runout sensor sees filament. A notification that tells you what to do before you walk to the printer:
 
 ```yaml
 triggers:
@@ -512,7 +515,7 @@ actions:
 
 **Prints and videos (CC2):** **Last Print** names the latest print of the printer's history; its attributes give the result, the duration in minutes, and the same for the last 20 prints in `prints`. The timelapse videos are in Home Assistant under **Media → Elegoo Printer**. A video is copied from the printer the first time it is watched, which takes a moment; the last 20 are kept, outside the backups. The printer may not hand over a video while it prints. **Free Space** shows what is left of the printer's storage, and **Delete Selected File** deletes the file chosen in **Print File**.
 
-**Canvas test (CC2):** **Test Canvas** loads each tray that has filament to the head, one after the other, then takes the last one out. It takes a few minutes and purges a little filament at each load, as a colour change does. The **Canvas Test** sensor says *Running*, *Passed* or *Failed*, and its attributes `a1` to `a4` say what became of each tray: `ok`, `empty`, or what went wrong, in the words of the **Fault** sensor. If a tray leaves the printer stuck, the ones after it are `not_tested`.
+**Canvas test (CC2):** **Test Canvas** loads each tray that has filament to the head, one after the other, then takes the last one out. It takes a few minutes and purges a little filament at each load, as a colour change does. The **Canvas Test** sensor says *Running*, *Passed* or *Failed*, and its attributes `a1` to `a4` say what became of each tray: `ok`, `second_try` when it took two, `empty`, or what went wrong, in the words of the **Fault** sensor. `filament_not_fed` is a tray whose filament never got to the head, `not_taken` one whose filament got there, but was not taken in. The nozzle is turned off at the end. If a tray leaves the printer stuck, the ones after it are `not_tested`. Loading the tray that failed again puts its result right, without testing the others a second time.
 
 **Control (CC2):** **Home All**, **Home X/Y/Z**, **Level Bed**, **Calibrate Vibration**, **Calibrate Heating** and **Self-check** do what the same entries of the printer's screen do. They are available only while the printer is at rest. **Take the finished print off the plate first:** homing and leveling bring the nozzle down to it, and Home Assistant cannot see whether it is empty. On a dashboard, give these buttons a confirmation:
 
