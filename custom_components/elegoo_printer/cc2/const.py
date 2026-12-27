@@ -91,6 +91,11 @@ CC2_CMD_SET_PRINTER_DOWNLOAD_FILE = 1057  # tells printer to download FROM a URL
 CC2_CMD_CANCEL_PRINTER_DOWNLOAD = 1058
 
 # Canvas/AMS commands
+# 2001 and 2002 move the filament of one tray, 0-based like every tray id here.
+# Elegoo's own page (the ElegooLink page ElegooSlicer ships) sends both as
+# {"canvas_id": 0, "tray_id": n}.
+CC2_CMD_LOAD_TRAY = 2001
+CC2_CMD_UNLOAD_TRAY = 2002
 CC2_CMD_SET_AUTO_REFILL = 2004
 CC2_CMD_GET_CANVAS_STATUS = 2005
 

@@ -318,6 +318,12 @@
       },
       "print_selected_file": {
         "name": "Распечатать выбранный файл"
+      },
+      "load_tray": {
+        "name": "Загрузить {tray}"
+      },
+      "unload_filament": {
+        "name": "Выгрузить филамент"
       }
     }
   }

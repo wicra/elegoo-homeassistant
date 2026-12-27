@@ -318,6 +318,12 @@
       },
       "print_selected_file": {
         "name": "พิมพ์ไฟล์ที่เลือก"
+      },
+      "load_tray": {
+        "name": "โหลด {tray}"
+      },
+      "unload_filament": {
+        "name": "นำเส้นพลาสติกออก"
       }
     }
   }

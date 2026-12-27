@@ -318,6 +318,12 @@
       },
       "print_selected_file": {
         "name": "Udskriv valgt fil"
+      },
+      "load_tray": {
+        "name": "Indlæs {tray}"
+      },
+      "unload_filament": {
+        "name": "Udtag filament"
       }
     }
   }

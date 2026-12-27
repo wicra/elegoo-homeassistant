@@ -318,6 +318,12 @@
       },
       "print_selected_file": {
         "name": "Ausgewählte Datei drucken"
+      },
+      "load_tray": {
+        "name": "{tray} laden"
+      },
+      "unload_filament": {
+        "name": "Filament entladen"
       }
     }
   }

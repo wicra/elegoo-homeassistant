@@ -31,6 +31,7 @@ from custom_components.elegoo_printer.gcode.download import (
 )
 from custom_components.elegoo_printer.sdcp.exceptions import (
     PRINT_TRANSPORT_ERRORS,
+    ElegooCommandRefusedError,
     ElegooPrinterConnectionError,
     ElegooPrinterNotConnectedError,
     ElegooPrinterTimeoutError,
@@ -55,6 +56,7 @@ from .const import (
     CC2_CMD_GET_FILE_LIST,
     CC2_CMD_GET_FILE_THUMBNAIL,
     CC2_CMD_GET_STATUS,
+    CC2_CMD_LOAD_TRAY,
     CC2_CMD_PAUSE_PRINT,
     CC2_CMD_PRINT_TASK_LIST,
     CC2_CMD_RESUME_PRINT,
@@ -65,6 +67,7 @@ from .const import (
     CC2_CMD_SET_VIDEO_STREAM,
     CC2_CMD_START_PRINT,
     CC2_CMD_STOP_PRINT,
+    CC2_CMD_UNLOAD_TRAY,
     CC2_COMMAND_TIMEOUT,
     CC2_DISCONNECT_DELAY,
     CC2_EVENT_ATTRIBUTES,
@@ -84,8 +87,11 @@ from .const import (
     CC2_SERIAL_DISCOVERY_TIMEOUT,
     CC2_SERIAL_DISCOVERY_TOPIC,
     CC2_STATUS_IDLE,
+    CC2_STATUS_PRINTING,
     CC2_STATUS_TOPIC,
     CC2_STATUS_TOPIC_PARTS,
+    CC2_SUBSTATUS_PAUSED,
+    CC2_SUBSTATUS_PAUSED_2,
     CC2_TASK_STATUS_RESULTS,
     CC2_TOPIC_PREFIX,
     LOGGER,
@@ -98,6 +104,7 @@ if TYPE_CHECKING:
     import aiohttp
 
     from custom_components.elegoo_printer.gcode import GCodeFilamentSource
+    from custom_components.elegoo_printer.sdcp.models.ams import AMSTray
     from custom_components.elegoo_printer.sdcp.models.enums import ElegooFan
     from custom_components.elegoo_printer.sdcp.models.status import (
         LightStatus,
@@ -3030,6 +3037,90 @@ class ElegooCC2Client:
         Returns response with AMS connection status, box info, tray colors.
         """
         return await self._send_command(CC2_CMD_GET_CANVAS_STATUS)
+
+    @property
+    def can_change_filament(self) -> bool:
+        """
+        Whether a tray may be loaded or unloaded now: at rest, or paused.
+
+        During a print the firmware moves the filament itself, and an order from
+        outside would work against it. A pause is different: that is when the
+        printer waits for someone to bring the filament that did not arrive.
+        """
+        machine = self._cached_status.get("machine_status", {})
+        status = machine.get("status")
+        if status == CC2_STATUS_PRINTING:
+            return machine.get("sub_status") in (
+                CC2_SUBSTATUS_PAUSED,
+                CC2_SUBSTATUS_PAUSED_2,
+            )
+        return status == CC2_STATUS_IDLE
+
+    def tray(self, tray_id: int) -> AMSTray | None:
+        """Return what the Canvas reports for a tray (0-3), or None."""
+        ams = self.printer_data.ams_status
+        boxes = [box for box in ams.ams_boxes if box.connected] if ams else []
+        wanted = str(tray_id).zfill(2)
+        return next(
+            (tray for box in boxes for tray in box.tray_list if tray.id == wanted),
+            None,
+        )
+
+    @property
+    def active_tray_id(self) -> int | None:
+        """Return the tray (0-3) whose filament is at the head, or None."""
+        ams = self.printer_data.ams_status
+        active = (ams.ams_current_enabled or {}).get("TrayId") if ams else None
+        try:
+            tray_id = int(active)
+        except (TypeError, ValueError):
+            return None
+        return tray_id if tray_id >= 0 else None
+
+    async def load_tray(self, tray_id: int) -> int:
+        """Feed a tray's filament to the head; see ``_move_filament``."""
+        tray = self.tray(tray_id)
+        if tray is None or tray.status == 0:
+            # Asked for a tray it does not have, the printer acknowledges and
+            # acts on tray 0, so the question must not reach it.
+            msg = f"There is no filament in tray A{tray_id + 1}"
+            raise ElegooCommandRefusedError(msg)
+        return await self._move_filament(CC2_CMD_LOAD_TRAY, tray_id)
+
+    async def unload_tray(self, tray_id: int | None = None) -> int:
+        """Pull a tray's filament back from the head, by default the active one."""
+        if tray_id is None:
+            tray_id = self.active_tray_id
+        if tray_id is None or self.tray(tray_id) is None:
+            msg = "No filament from the Canvas is at the head"
+            raise ElegooCommandRefusedError(msg)
+        return await self._move_filament(CC2_CMD_UNLOAD_TRAY, tray_id)
+
+    async def _move_filament(self, method: int, tray_id: int) -> int:
+        """
+        Send 2001 or 2002 and return the printer's error_code, 0 when it took it.
+
+        Heating, cutting and feeding take longer than CC2_COMMAND_TIMEOUT, and
+        whether the printer answers before or after them is not known for every
+        firmware. Silence is therefore not a failure: the machine status says
+        what became of it.
+        """
+        if not self.can_change_filament:
+            msg = "The printer must be at rest or paused to move filament"
+            raise ElegooCommandRefusedError(msg)
+        try:
+            response = await self._send_command(
+                method, {"canvas_id": 0, "tray_id": tray_id}
+            )
+        except ElegooPrinterTimeoutError:
+            self.logger.debug(
+                "Method %d: no answer yet, the printer is at work", method
+            )
+            return 0
+        result = (response or {}).get("result")
+        if not isinstance(result, dict):
+            return 0
+        return _error_code(result.get("error_code")) or 0
 
     # Discovery method (for compatibility with existing code)
     def discover_printer(

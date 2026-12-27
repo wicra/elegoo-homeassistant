@@ -29,6 +29,15 @@ class ElegooPrinterTimeoutError(ElegooPrinterConnectionError):
     """Exception to indicate a timeout error with the Elegoo printer."""
 
 
+class ElegooCommandRefusedError(ElegooSDCPError):
+    """
+    An order this integration will not send now; the message says why.
+
+    Raised before anything reaches the printer, which acknowledges some orders
+    it then carries out differently.
+    """
+
+
 PRINT_TRANSPORT_ERRORS: tuple[type[Exception], ...] = (
     ElegooPrinterConnectionError,
     ElegooPrinterNotConnectedError,
