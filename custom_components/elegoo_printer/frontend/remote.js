@@ -12,6 +12,27 @@ const TEXTS = {
     offline: "The printer does not answer. It may be switched off.",
     camera: "Camera",
     noPicture: "No picture from the camera",
+    inside: "3D",
+    live: "Live",
+    play: "Watch it being built",
+    whole: "Back to the current print",
+    latest: "Back to the last print",
+    show: "See in 3D",
+    layerOf: (layer, layers) => `Layer ${layer} of ${layers}`,
+    turnIt: "Print in 3D. The arrow keys turn it, + and - zoom.",
+    noLines: "Nothing to show in 3D yet",
+    readingLines: "Reading the file on the printer…",
+    drawing: "Drawing…",
+    linesLater: "The printer does not hand over its files while it prints. This one can be seen in 3D once it is at rest.",
+    noWebgl: "This browser cannot draw in 3D.",
+    leftOver: "Remaining weight",
+    leftOnSpool: (grams) => `${grams} g left`,
+    weigh: "Weight left?",
+    weighAsk: (tray) => `How many grams of filament are left on the spool of ${tray}? A new spool usually holds 1000 g. Each print is then taken off.`,
+    weighAskOne: "How many grams of filament are left on the spool? A new spool usually holds 1000 g. Each print is then taken off.",
+    save: "Save",
+    short: (tray, needed, left) => `${tray} will run out: ${needed} g needed, ${left} g left.`,
+    needs: (grams) => `${grams} g`,
     print: "Print",
     nothing: "Nothing is being printed",
     layer: "Layer",
@@ -82,6 +103,7 @@ const TEXTS = {
     noHistory: "No print yet",
     complete: "Finished",
     stopped: "Stopped",
+    error: "Failed",
     watch: "Watch the video",
     makeVideo: "Make the video",
     makeAsk:
@@ -110,6 +132,27 @@ const TEXTS = {
     offline: "L'imprimante ne répond pas. Elle est peut-être éteinte.",
     camera: "Caméra",
     noPicture: "Pas d'image de la caméra",
+    inside: "3D",
+    live: "En direct",
+    play: "La voir se construire",
+    whole: "Revenir à l'impression en cours",
+    latest: "Revenir à la dernière",
+    show: "Voir en 3D",
+    layerOf: (layer, layers) => `Couche ${layer} sur ${layers}`,
+    turnIt: "Impression en 3D. Les flèches la tournent, + et - l'agrandissent.",
+    noLines: "Rien à montrer en 3D pour l'instant",
+    readingLines: "Lecture du fichier sur l'imprimante…",
+    drawing: "Dessin…",
+    linesLater: "L'imprimante ne donne pas ses fichiers pendant qu'elle imprime. Celui-ci se verra en 3D une fois qu'elle sera au repos.",
+    noWebgl: "Ce navigateur ne sait pas dessiner en 3D.",
+    leftOver: "Poids restant",
+    leftOnSpool: (grams) => `reste ${grams} g`,
+    weigh: "Poids restant ?",
+    weighAsk: (tray) => `Combien de grammes de filament reste-t-il sur la bobine ${tray} ? Une bobine neuve en contient en général 1000. Chaque impression sera ensuite retirée.`,
+    weighAskOne: "Combien de grammes de filament reste-t-il sur la bobine ? Une bobine neuve en contient en général 1000. Chaque impression sera ensuite retirée.",
+    save: "Enregistrer",
+    short: (tray, needed, left) => `${tray} ne suffira pas : il faut ${needed} g, il en reste ${left}.`,
+    needs: (grams) => `${grams} g`,
     print: "Impression",
     nothing: "Rien n'est en cours d'impression",
     layer: "Couche",
@@ -176,10 +219,11 @@ const TEXTS = {
     check: "Essayer les bacs avant (environ 1 min chacun)",
     remove: "Supprimer",
     removeAsk: "Supprimer ce fichier de l'imprimante ?",
-    history: "Dernières impressions",
+    history: "Historique",
     noHistory: "Aucune impression pour l'instant",
     complete: "Terminée",
     stopped: "Arrêtée",
+    error: "Ratée",
     watch: "Voir la vidéo",
     makeVideo: "Créer la vidéo",
     makeAsk:
@@ -236,7 +280,7 @@ const STYLE = `
   @media (max-width: 759px) { #alert { order: -3 } #print { order: -2 } #camera { order: -1 } #history { order: 1 } }
   section { background: var(--ha-card-background, var(--card-background-color, #fff)); border-radius: var(--ha-card-border-radius, 12px);
     border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color)); padding: 14px 16px; box-sizing: border-box; min-width: 0; }
-  section[hidden] { display: none; }
+  [hidden] { display: none !important; }
   h2 { margin: 0 0 10px; font-size: 16px; font-weight: 500; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h2 small, .quiet { color: var(--secondary-text-color); font-weight: 400; font-size: 13px; }
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -257,8 +301,20 @@ const STYLE = `
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   #camera { padding: 0; overflow: hidden; }
   .view { position: relative; aspect-ratio: 16 / 9; background: #111; display: grid; place-items: center; color: #aaa; }
-  .view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-  .view button { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.55); color: #fff; }
+  .view img, .view canvas { user-select: none; -webkit-user-drag: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .view .picture { position: absolute; inset: 0; touch-action: pan-y; }
+  .view canvas { touch-action: pan-y; cursor: grab; }
+  .view canvas:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+  .view button { background: rgba(0,0,0,.55); color: #fff; }
+  .view > button, .view > .tools { position: absolute; right: 8px; bottom: 8px; }
+  #camera[data-pane="scene"] .view { aspect-ratio: 4 / 3; max-height: 70vh; background: radial-gradient(circle at 50% 35%, #3b424c, #1c2026); }
+  .view .words { max-width: 80%; text-align: center; line-height: 1.4; z-index: 1; }
+  .tabs { position: absolute; left: 8px; top: 8px; z-index: 1; display: flex; border-radius: 10px; overflow: hidden; }
+  .tabs button { border-radius: 0; min-height: 40px; }
+  .tabs button[aria-selected="true"] { background: var(--primary-color); color: var(--text-primary-color, #fff); }
+  .layers { padding: 4px 12px 8px 16px; }
+  .layers .what { min-height: 24px; }
+  .layers button[aria-pressed="true"] { pointer-events: none; }
   #alert { border-color: var(--error-color); border-left-width: 5px; }
   #alert h2 { color: var(--error-color); justify-content: flex-start; margin-bottom: 4px; }
   #alert.over { border-color: var(--warning-color, #ffa600); }
@@ -268,6 +324,7 @@ const STYLE = `
   .percent { font-size: 30px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .bar { height: 8px; border-radius: 4px; background: var(--secondary-background-color); overflow: hidden; margin: 8px 0; }
   .bar i { display: block; height: 100%; background: var(--primary-color); transition: width .5s; }
+  .weight { background: none; min-height: 32px; padding: 0 6px; margin-left: -6px; font-size: 13px; font-weight: 400; color: var(--secondary-text-color); text-decoration: underline dotted; text-underline-offset: 3px; }
   .tray { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; min-height: 52px; }
   .tray + .tray { border-top: 1px solid var(--divider-color); }
   .spool { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--divider-color); box-shadow: inset 0 0 0 9px var(--spool), inset 0 0 0 10px rgba(128,128,128,.5); }
@@ -287,8 +344,13 @@ const STYLE = `
   .fan { display: grid; grid-template-columns: 74px 1fr 44px; align-items: center; gap: 8px; }
   .pad { display: grid; grid-template-columns: repeat(3, 1fr) 14px 1fr; gap: 6px; max-width: 360px; margin: 12px auto 0; }
   .pad button { min-height: 54px; padding: 0 4px; font-size: 14px; }
-  .file { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px; min-height: 52px; }
+  .file { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 6px; min-height: 52px; }
   .file + .file { border-top: 1px solid var(--divider-color); }
+  .file.past { grid-template-columns: 56px 1fr auto; gap: 10px; padding: 6px 0; }
+  .past .shot { width: 56px; height: 56px; padding: 0; min-height: 0; border-radius: 10px; overflow: hidden; color: var(--secondary-text-color); }
+  .past .shot img { width: 100%; height: 100%; object-fit: contain; }
+  .uses { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; color: var(--secondary-text-color); }
+  .uses i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; border: 1px solid var(--divider-color); background: var(--spool); }
   .list { max-height: 330px; overflow: auto; }
   dialog { border: 0; border-radius: 16px; padding: 20px; width: min(440px, calc(100vw - 32px)); box-sizing: border-box; background: var(--card-background-color); color: var(--primary-text-color); }
   dialog::backdrop { background: rgba(0,0,0,.5); }
@@ -334,6 +396,7 @@ class ElegooRemote extends HTMLElement {
     this._step = 10;
     this._level = remembered("level");
     this._check = remembered("check");
+    this._pane = remembered("scene") ? "scene" : "picture";
   }
 
   // --- What Home Assistant hands over ---
@@ -368,6 +431,7 @@ class ElegooRemote extends HTMLElement {
     const picture = this.shadowRoot.querySelector("#camera img");
     // The camera would go on sending otherwise
     if (picture) picture.src = "";
+    this._leaveScene();
     this._shown = {};
     this.shadowRoot.innerHTML = "";
   }
@@ -383,6 +447,7 @@ class ElegooRemote extends HTMLElement {
     if (!this._printers.some((p) => p.entry_id === this._entry)) this._entry = this._printers[0]?.entry_id;
     this._ids = Object.values(this._printer?.entities ?? {});
     this._draw();
+    this._recall();
   }
 
   // --- Reading ---
@@ -462,7 +527,7 @@ class ElegooRemote extends HTMLElement {
     for (const section of this.shadowRoot.querySelectorAll("main section")) section.hidden = !online;
     if (!online) return;
     this._alert(t);
-    this._camera(t);
+    this._look(t);
     this._print(t);
     this._filament(t);
     this._heat(t);
@@ -534,31 +599,84 @@ class ElegooRemote extends HTMLElement {
     return this._hass.localize(`component.elegoo_printer.entity.sensor.fault.state.${fault}`) || fault;
   }
 
-  _camera(t) {
-    const camera = this._state("chamber_camera");
+  // --- The camera, and the print in 3D in its place ---
+
+  _look(t) {
     const box = this.shadowRoot.getElementById("camera");
-    box.hidden = !camera;
-    if (!camera) return;
-    const lit = this._value("second_light");
-    if (!box.firstElementChild) {
-      box.innerHTML = `<div class="view"><span>${escape(t.noPicture)}</span><img alt=""><button class="icon" data-do="light" title="${escape(t.light)}" aria-label="${escape(t.light)}"><ha-icon></ha-icon></button></div>`;
-      box.querySelector("img").addEventListener("error", (e) => {
-        e.target.hidden = true;
-        clearTimeout(this._again);
-        this._again = setTimeout(() => {
-          e.target.dataset.token = "";
-          this._draw();
-        }, 10000);
-      });
-      box.querySelector("img").addEventListener("load", (e) => (e.target.hidden = false));
+    const camera = this._state("chamber_camera");
+    if (!box.firstElementChild) this._lookFrame(box, t);
+    const pane = camera ? this._pane : "scene";
+    box.dataset.pane = pane;
+    for (const part of box.querySelectorAll("[data-pane-of]")) part.hidden = part.dataset.paneOf !== pane;
+    for (const tab of box.querySelectorAll("[role=tab]")) {
+      tab.setAttribute("aria-selected", String(tab.dataset.with === pane));
+      tab.hidden = !camera;
     }
-    const button = box.querySelector("button");
-    button.hidden = lit === undefined;
+    this._camera(camera, pane, box);
+    if (pane === "scene" && !document.hidden) this._scene(t, box);
+  }
+
+  _lookFrame(box, t) {
+    const tab = (pane, words) => `<button role="tab" data-do="pane" data-with="${pane}">${escape(words)}</button>`;
+    box.innerHTML = `<div class="view">
+        <span data-pane-of="picture">${escape(t.noPicture)}</span>
+        <div class="picture" data-pane-of="picture"><img alt=""></div>
+        <button class="icon" id="lamp" data-pane-of="picture" data-do="light" title="${escape(t.light)}" aria-label="${escape(t.light)}"><ha-icon></ha-icon></button>
+        <canvas data-pane-of="scene" tabindex="0" role="img" aria-label="${escape(t.turnIt)}"></canvas>
+        <span id="words" class="words" data-pane-of="scene"></span>
+        <div class="tabs" role="tablist">${tab("picture", t.camera)}${tab("scene", t.inside)}</div></div>
+      <div class="layers" data-pane-of="scene"><div class="row what"><span class="grow cut" id="what"></span><button id="whole" class="weight" data-do="whole">${escape(t.whole)}</button></div>
+        <div class="row"><button class="icon" data-do="build" title="${escape(t.play)}" aria-label="${escape(t.play)}"><ha-icon icon="mdi:play"></ha-icon></button>
+          <input type="range" id="layer" min="1" max="1" value="1" aria-label="${escape(t.layer)}"><button id="live" data-do="live">${escape(t.live)}</button></div>
+        <div class="quiet" id="at"></div></div>`;
+    const picture = box.querySelector("img");
+    picture.addEventListener("error", () => {
+      picture.hidden = true;
+      clearTimeout(this._again);
+      this._again = setTimeout(() => {
+        picture.dataset.token = "";
+        this._draw();
+      }, 10000);
+    });
+    picture.addEventListener("load", () => (picture.hidden = false));
+    box.querySelector("#layer").addEventListener("input", (e) => {
+      cancelAnimationFrame(this._building);
+      this._layer = Number(e.target.value);
+      this._layerShown();
+    });
+    // A finger across the camera goes on to the print in 3D, and back from under it
+    let from = null;
+    box.addEventListener("pointerdown", (e) => {
+      const drags = e.target.closest("canvas, input");
+      from = drags ? null : [e.clientX, e.clientY];
+    });
+    box.addEventListener("pointerup", (e) => {
+      if (!from) return;
+      const [x, y] = [e.clientX - from[0], e.clientY - from[1]];
+      from = null;
+      if (Math.abs(x) > 50 && Math.abs(x) > 2 * Math.abs(y)) this._turnTo(x < 0 ? "scene" : "picture");
+    });
+    box.addEventListener("pointercancel", () => (from = null));
+  }
+
+  _turnTo(pane) {
+    if (pane === this._pane) return;
+    this._pane = pane;
+    remember("scene", pane === "scene");
+    if (pane !== "scene") cancelAnimationFrame(this._building);
+    this._draw();
+  }
+
+  _camera(camera, pane, box) {
+    const lit = this._value("second_light");
+    const button = box.querySelector("#lamp");
+    if (lit === undefined) button.hidden = true;
     button.setAttribute("aria-pressed", String(lit === "on"));
     button.firstElementChild.setAttribute("icon", lit === "on" ? "mdi:lightbulb-on" : "mdi:lightbulb-outline");
     // The token changes every few minutes: the picture that is playing goes on with the old one.
     const picture = box.querySelector("img");
-    const token = document.hidden || camera.state === "unavailable" ? "" : camera.entity_id;
+    const seen = camera && pane === "picture" && !document.hidden && camera.state !== "unavailable";
+    const token = seen ? camera.entity_id : "";
     if (picture.dataset.token === token) return;
     picture.dataset.token = token;
     picture.src = token
@@ -566,9 +684,114 @@ class ElegooRemote extends HTMLElement {
       : "";
   }
 
+  get _running() {
+    return this._can("pause_print") || this._can("resume_print") || this._can("stop_print");
+  }
+
+  /** Show the print that is running, the last one, or the one that was chosen. */
+  async _scene(t, box) {
+    const wanted = this._chosen ?? (this._running ? this._value("filename") : undefined);
+    const asked = `${this._entry} ${wanted}`;
+    const stale = Date.now() - (this._askedAt ?? 0);
+    this._layerShown();
+    // Again from time to time: a copy may be made in the meantime
+    if (this._asking || (this._asked === asked && (this._scenePath || stale < 4000))) return;
+    this._asking = true;
+    if (this._asked !== asked) this._layer = undefined;
+    this._asked = asked;
+    this._askedAt = Date.now();
+    try {
+      const about = await this._hass.callWS({ type: "elegoo_printer/preview", entry_id: this._entry, ...(wanted ? { filename: wanted } : {}) });
+      const path = about.lines?.split("?")[0];
+      this._about3d = about;
+      if (path && path !== this._scenePath) {
+        this._words3d(box, this._preview ? "" : t.drawing);
+        const { Preview, readLines } = await import(`./preview.js${new URL(import.meta.url).search}`);
+        const answer = await fetch(this._hass.hassUrl(about.lines));
+        if (!answer.ok) throw new Error(answer.statusText);
+        const lines = readLines(await answer.arrayBuffer());
+        if (!box.isConnected) return;
+        this._preview ??= new Preview(box.querySelector("canvas"));
+        this._preview.show(lines);
+      }
+      this._scenePath = path;
+      if (this._preview) this._preview.colors = about.colors;
+      this._words3d(box, path ? "" : about.reading ? t.readingLines : about.filename && this._running ? t.linesLater : t.noLines);
+    } catch (error) {
+      console.warn("elegoo-remote: no 3D view:", error);
+      this._scenePath = undefined;
+      this._words3d(box, /WebGL/.test(error?.message) ? t.noWebgl : t.noLines);
+    } finally {
+      this._asking = false;
+      this._layerShown();
+      clearTimeout(this._askAgain);
+      if (!this._scenePath) this._askAgain = setTimeout(() => this.isConnected && this._draw(), 5000);
+    }
+  }
+
+  _words3d(box, words) {
+    box.querySelector("#words").textContent = words;
+    box.querySelector("canvas").style.visibility = words ? "hidden" : "";
+  }
+
+  _leaveScene() {
+    clearTimeout(this._askAgain);
+    cancelAnimationFrame(this._building);
+    this._preview?.close();
+    this._preview = this._scenePath = this._asked = undefined;
+  }
+
+  /** The layer the printer is at; all of them for a print that is over. */
+  get _liveLayer() {
+    const layers = this._preview?.layers ?? 0;
+    const file = this._about3d?.filename;
+    if (!this._running || file !== this._value("filename")) return layers;
+    return Math.min(layers, Number(this._value("current_layer") ?? 0));
+  }
+
+  _layerShown() {
+    const box = this.shadowRoot.getElementById("camera");
+    const ready = !!this._scenePath && !!this._preview;
+    const layers = this._preview?.layers ?? 0;
+    const live = this._liveLayer;
+    const layer = ready ? (this._layer ?? live) : 0;
+    if (ready) this._preview.layer = layer;
+    const file = this._about3d?.filename ?? "";
+    const t = this._t;
+    box.querySelector(".layers").style.visibility = ready ? "" : "hidden";
+    box.querySelector("#what").textContent = file.replace(/\.gcode$/, "");
+    const back = box.querySelector("#whole");
+    back.hidden = !this._chosen;
+    back.textContent = this._running ? t.whole : t.latest;
+    const slider = box.querySelector("#layer");
+    slider.max = String(Math.max(1, layers));
+    if (Number(slider.value) !== layer) slider.value = String(layer);
+    const height = this._preview?.height(layer);
+    box.querySelector("#at").textContent = `${t.layerOf(layer, layers)}${height ? ` · ${this._number(height, 1)} mm` : ""}`;
+    const button = box.querySelector("#live");
+    button.hidden = live >= layers;
+    button.setAttribute("aria-pressed", String(this._layer === undefined));
+  }
+
+  /** Lay the layers one after the other, up to where the printer is. */
+  _build() {
+    cancelAnimationFrame(this._building);
+    const end = this._liveLayer;
+    if (!end) return;
+    const long = Math.min(9000, 2500 + end * 40);
+    const began = performance.now();
+    const next = (now) => {
+      const part = Math.min(1, (now - began) / long);
+      this._layer = part < 1 ? Math.max(1, Math.round(part * end)) : undefined;
+      this._layerShown();
+      if (part < 1) this._building = requestAnimationFrame(next);
+    };
+    this._building = requestAnimationFrame(next);
+  }
+
   _print(t) {
     const file = this._value("filename");
-    const running = this._can("pause_print") || this._can("resume_print") || this._can("stop_print");
+    const running = this._running;
     const percent = Number(this._value("percent_complete") ?? 0);
     const left = this._value("ticks_remaining");
     const layer = this._value("current_layer");
@@ -602,7 +825,7 @@ class ElegooRemote extends HTMLElement {
     if (!canvas) {
       this._put(
         "filament",
-        `<h2>${escape(t.filament)}</h2><div class="even">${this._button("press", t.load, { icon: "tray-arrow-down", data: "load_filament", can: this._can("load_filament") })}${this._button("press", t.unload, { icon: "tray-arrow-up", data: "unload_filament", can: this._can("unload_filament") })}</div>`,
+        `<h2>${escape(t.filament)}${this._weight("spool_remaining", t)}</h2><div class="even">${this._button("press", t.load, { icon: "tray-arrow-down", data: "load_filament", can: this._can("load_filament") })}${this._button("press", t.unload, { icon: "tray-arrow-up", data: "unload_filament", can: this._can("unload_filament") })}</div>`,
       );
       return;
     }
@@ -620,7 +843,7 @@ class ElegooRemote extends HTMLElement {
       return `<div class="tray"><span class="spool" style="--spool:${/^#[0-9a-f]{6}$/i.test(color) ? color : "transparent"}"></span>
         <div class="grow"><div class="cut">A${n} · ${escape(name ?? t.empty)}</div><div class="quiet">${loaded ? `<span class="good">${escape(t.loaded)}</span> ` : ""}${
           result && result !== "empty" ? this._result(result, t) : ""
-        }</div></div>
+        }</div>${name ? this._weight(`spool_remaining_a${n}`, t) : ""}</div>
         ${this._button("press", t.load, { data: `load_tray_a${n}`, can: full && this._can(`load_tray_a${n}`) })}</div>`;
     });
     const refill = this._value("canvas_auto_refill");
@@ -634,6 +857,23 @@ class ElegooRemote extends HTMLElement {
        )}</div>
        ${refill === undefined ? "" : `<label class="check gap"><input type="checkbox" data-do="refill"${refill === "on" ? " checked" : ""}><span>${escape(t.refill)}</span></label>`}`,
     );
+  }
+
+  /** What is left on a spool, to press to put it right. */
+  _weight(key, t) {
+    if (!this._id(key)) return "";
+    const grams = this._value(key);
+    const words = grams === undefined ? t.weigh : t.leftOnSpool(this._number(grams));
+    return `<button class="weight${grams !== undefined && Number(grams) < 50 ? " bad" : ""}" data-do="weigh" data-with="${key}">${escape(words)}</button>`;
+  }
+
+  async _weigh(key) {
+    const t = this._t;
+    const tray = /_a(\d)$/.exec(key)?.[1];
+    const field = `<div class="row"><input type="number" id="grams" inputmode="decimal" min="0" max="10000" step="any" style="width:120px" value="${escape(Math.round(this._value(key) ?? 1000))}" aria-label="${escape(t.leftOver)}"> g</div>`;
+    if (!(await this._ask(tray ? t.weighAsk(`A${tray}`) : t.weighAskOne, t.save, { more: field }))) return;
+    const value = Number(this.shadowRoot.querySelector("dialog #grams").value);
+    if (value >= 0) await this._call("number", "set_value", key, { value });
   }
 
   _result(result, t) {
@@ -732,32 +972,58 @@ class ElegooRemote extends HTMLElement {
          files
            .map(
              (file) =>
-               `<div class="file"><span class="cut" title="${escape(file)}">${escape(file.replace(/\.gcode$/, ""))}</span>${this._button("start", t.printIt, { data: file, can: idle })}<button class="icon" data-do="remove" data-with="${escape(file)}" aria-label="${escape(`${t.remove} ${file}`)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`,
+               `<div class="file"><span class="cut" title="${escape(file)}">${escape(file.replace(/\.gcode$/, ""))}</span><button class="icon" data-do="show" data-with="${escape(file)}" title="${escape(t.show)}" aria-label="${escape(`${t.show} ${file}`)}"><ha-icon icon="mdi:cube-outline"></ha-icon></button>${this._button("start", t.printIt, { data: file, can: idle })}<button class="icon" data-do="remove" data-with="${escape(file)}" aria-label="${escape(`${t.remove} ${file}`)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`,
            )
            .join("") || `<div class="quiet">${escape(t.noFiles)}</div>`
        }</div>`,
     );
   }
 
+  /** Ask for the past prints again; they are too many for an entity. */
+  async _recall() {
+    if (!this._entry || document.hidden) return;
+    try {
+      const { prints } = await this._hass.callWS({ type: "elegoo_printer/prints", entry_id: this._entry });
+      this._prints = prints;
+      this._recalled = this._state("last_print");
+      this._draw();
+    } catch {
+      /* The printer went away: the page says so by itself */
+    }
+  }
+
   _history(t) {
-    const prints = this._state("last_print")?.attributes.prints ?? [];
-    this._put(
-      "history",
-      `<h2>${escape(t.history)}</h2><div class="list">${
-        prints
-          .map((print) => {
-            const result = { complete: t.complete, stopped: t.stopped }[print.result] ?? "";
-            const video =
-              print.timelapse === "ready"
-                ? `<button class="icon" data-do="watch" data-with="${escape(print.task_id)}" title="${escape(t.watch)}" aria-label="${escape(`${t.watch} ${print.name}`)}"><ha-icon icon="mdi:play-circle-outline"></ha-icon></button>`
-                : print.timelapse === "pictures"
-                  ? `<button class="icon" data-do="film" data-with="${escape(print.task_id)}" title="${escape(t.makeVideo)}" aria-label="${escape(`${t.makeVideo} ${print.name}`)}"${this._can("home_all") ? "" : " disabled"}><ha-icon icon="mdi:movie-plus-outline"></ha-icon></button>`
-                  : "";
-            return `<div class="file"><div class="grow"><div class="cut">${escape(print.name)}</div><div class="quiet">${[result && `<span class="${print.result === "complete" ? "good" : ""}">${escape(result)}</span>`, this._minutes(print.minutes)].filter(Boolean).join(" · ")}</div></div><span></span>${video}</div>`;
-          })
-          .join("") || `<div class="quiet">${escape(t.noHistory)}</div>`
-      }</div>`,
-    );
+    if (this._recalled && this._recalled !== this._state("last_print")) {
+      this._recalled = this._state("last_print");
+      this._recall();
+    }
+    this._put("history", `<h2>${escape(t.history)}</h2><div class="list">${(this._prints ?? []).map((print) => this._past(print, t)).join("") || `<div class="quiet">${escape(t.noHistory)}</div>`}</div>`);
+  }
+
+  _past(print, t) {
+    const words = { complete: t.complete, stopped: t.stopped, error: t.error }[print.result] ?? "";
+    const when = print.ended ?? print.began;
+    const day = when ? new Date(when).toLocaleDateString(this._hass.locale?.language, { day: "numeric", month: "short" }) : "";
+    const video =
+      print.timelapse === "ready"
+        ? `<button class="icon" data-do="watch" data-with="${escape(print.task_id)}" title="${escape(t.watch)}" aria-label="${escape(`${t.watch} ${print.name}`)}"><ha-icon icon="mdi:play-circle-outline"></ha-icon></button>`
+        : print.timelapse === "pictures"
+          ? `<button class="icon" data-do="film" data-with="${escape(print.task_id)}" title="${escape(t.makeVideo)}" aria-label="${escape(`${t.makeVideo} ${print.name}`)}"${this._can("home_all") ? "" : " disabled"}><ha-icon icon="mdi:movie-plus-outline"></ha-icon></button>`
+          : "";
+    // The address of a picture is signed anew each time: the same one goes on
+    const pictures = (this._pictures ??= new Map());
+    const path = print.picture?.split("?")[0];
+    if (path && !pictures.has(path)) pictures.set(path, this._hass.hassUrl(print.picture));
+    const shot = path ? `<img alt="" loading="lazy" src="${escape(pictures.get(path))}">` : `<ha-icon icon="mdi:cube-outline"></ha-icon>`;
+    const uses = (print.used ?? [])
+      .map((one) => `<span title="${escape(one.name ?? "")}"><i style="--spool:${rgb(one.color) ? escape(one.color.slice(0, 7)) : "transparent"}"></i>${one.tray == null ? "" : `A${Number(one.tray) + 1} `}${this._number(one.grams, one.grams < 10 ? 1 : 0)} g</span>`)
+      .join("");
+    return `<div class="file past"><button class="shot" data-do="show" data-with="${escape(print.file ?? `${print.name}.gcode`)}" title="${escape(t.show)}" aria-label="${escape(`${t.show} ${print.name}`)}">${shot}</button>
+      <div class="grow"><div class="cut">${escape(print.name)}</div><div class="quiet">${[
+        words && `<span class="${{ complete: "good", error: "bad" }[print.result] ?? ""}">${escape(words)}</span>`,
+        print.minutes === undefined ? "" : this._minutes(print.minutes),
+        escape(day),
+      ].filter(Boolean).join(" · ")}</div><div class="uses">${uses}</div></div>${video}</div>`;
   }
 
   // --- Acting ---
@@ -869,6 +1135,30 @@ class ElegooRemote extends HTMLElement {
       case "film":
         if (await this._ask(t.makeAsk, t.makeVideo)) if (await wait(this._order("make_timelapse", { task_id: what }))) this._say(t.videoSoon);
         return;
+      case "pane":
+        this._turnTo(what);
+        return;
+      case "show":
+        this._chosen = what;
+        if (this._state("chamber_camera")) this._turnTo("scene");
+        this._draw();
+        this.shadowRoot.getElementById("camera").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
+      case "whole":
+        this._chosen = undefined;
+        this._draw();
+        return;
+      case "live":
+        cancelAnimationFrame(this._building);
+        this._layer = undefined;
+        this._draw();
+        return;
+      case "build":
+        this._build();
+        return;
+      case "weigh":
+        await this._weigh(what);
+        return;
       case "read":
         this._read = what;
         this._draw();
@@ -886,6 +1176,8 @@ class ElegooRemote extends HTMLElement {
     if (act === "printer") {
       this._entry = value;
       this._shown = {};
+      this._leaveScene();
+      this._chosen = this._prints = undefined;
       this.shadowRoot.innerHTML = "";
       await this._find();
     } else if (act === "fan") {
@@ -919,7 +1211,7 @@ class ElegooRemote extends HTMLElement {
   async _start(file) {
     const t = this._t;
     const canvas = !!this._id("load_tray_a1");
-    const { filaments } = canvas ? await this._about(file) : { filaments: [] };
+    const { filaments = [], weights = [], grams } = await this._about(file);
     const several = filaments.length > 1;
     const choice = (tool, alike) =>
       `<select class="field" data-tool="${tool}">${several ? "" : `<option value="-1">${escape(t.automatic)}</option>`}${[1, 2, 3, 4]
@@ -929,12 +1221,16 @@ class ElegooRemote extends HTMLElement {
     const trays = !canvas
       ? ""
       : filaments.length
-        ? filaments.map((one) => `<label class="tray">${spool(one.color)}<span class="grow cut">${escape(one.name || t.tray)}</span>${choice(one.t, this._alike(one))}</label>`).join("")
+        ? filaments.map((one) => `<label class="tray">${spool(one.color)}<span class="grow cut">${escape(one.name || t.tray)}${weights[one.t] ? `<br><small class="quiet">${t.needs(this._number(weights[one.t], 1))}</small>` : ""}</span>${choice(one.t, this._alike(one))}</label>`).join("")
         : `<label class="row"><span class="grow">${escape(t.tray)}</span>${choice(0)}</label>`;
     const tick = (id, words, yes) => `<label class="check"><input type="checkbox" id="${id}"${yes ? " checked" : ""}>${escape(words)}</label>`;
     const more = `${trays}${tick("level", t.level, this._level)}${canvas ? tick("check", t.check, this._check) : ""}`;
-    if (!(await this._ask(`${file.replace(/\.gcode$/, "")} — ${t.printAsk}`, t.printIt, { more }))) return;
     const dialog = this.shadowRoot.querySelector("dialog");
+    const answer = this._ask(`${file.replace(/\.gcode$/, "")} — ${t.printAsk}`, t.printIt, { more: `${more}<div class="bad" id="short" role="status"></div>` });
+    const warn = () => (dialog.querySelector("#short").innerHTML = this._short(dialog, weights, grams).map(escape).join("<br>"));
+    for (const field of dialog.querySelectorAll("[data-tool]")) field.addEventListener("change", warn);
+    warn();
+    if (!(await answer)) return;
     this._level = dialog.querySelector("#level").checked;
     this._check = !!dialog.querySelector("#check")?.checked;
     remember("level", this._level);
@@ -942,6 +1238,24 @@ class ElegooRemote extends HTMLElement {
     const chosen = [...dialog.querySelectorAll("[data-tool]")].map((field) => ({ t: Number(field.dataset.tool), tray: Number(field.value) }));
     const from = several ? { tool_map: chosen } : chosen[0]?.tray >= 0 ? { tray: chosen[0].tray } : {};
     if (await this._order("start_print", { filename: file, bed_leveling: this._level, ...(this._check ? { check_trays: true } : {}), ...from })) this._say(t.sent);
+  }
+
+  /** Say which spools will not last for a print, by the trays chosen for it. */
+  _short(dialog, weights, whole) {
+    const needed = new Map();
+    const add = (key, grams) => needed.set(key, (needed.get(key) ?? 0) + (grams || 0));
+    const fields = [...dialog.querySelectorAll("[data-tool]")];
+    const total = whole ?? weights.reduce((sum, grams) => sum + grams, 0);
+    for (const field of fields) if (Number(field.value) >= 0) add(`spool_remaining_a${Number(field.value) + 1}`, fields.length > 1 ? weights[field.dataset.tool] : total);
+    if (!fields.length) add("spool_remaining", total);
+    const words = [];
+    for (const [key, grams] of needed) {
+      const left = this._value(key);
+      if (left === undefined || Number(left) >= grams) continue;
+      const tray = /_a(\d)$/.exec(key)?.[1];
+      words.push(this._t.short(tray ? `A${tray}` : this._t.filament, this._number(grams), this._number(left)));
+    }
+    return words;
   }
 
   async _watch(task) {

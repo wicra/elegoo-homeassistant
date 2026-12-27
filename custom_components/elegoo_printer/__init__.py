@@ -8,6 +8,7 @@ https://github.com/danielcherubini/elegoo-homeassistant
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import math
 import os
@@ -77,11 +78,14 @@ from .const import (
 )
 from .coordinator import ElegooDataUpdateCoordinator
 from .data import ElegooPrinterData
+from .gcode.download import CC2GCodeDownloader
+from .gcode.previews import PreviewStore
 from .gcode.store import PrintJobStore
 from .jupiter2.client import Jupiter2Client
 from .jupiter2.const import JUPITER_HTTP_PORT
 from .jupiter2.upload import upload_file as jupiter2_upload_file
 from .jupiter2.ws_bridge import setup_ws_bridge, teardown_ws_bridge
+from .print_log import PrintLog
 from .remote import async_hide_remote, async_show_remote
 from .sdcp.exceptions import (
     PRINT_TRANSPORT_ERRORS,
@@ -335,6 +339,7 @@ async def _async_start_print(hass: HomeAssistant, call: ServiceCall) -> dict:  #
     # Passed only when given, so a call without it reaches the client exactly as
     # it did before `tool_map` existed.
     extra = {"tool_map": tool_map} if tool_map is not None else {}
+    await _async_see_before_print(entry, client, filename)
     check = call.data.get("check_trays", False)
     start = client.print_once_checked if check else client.print_start
     try:
@@ -355,6 +360,26 @@ async def _async_start_print(hass: HomeAssistant, call: ServiceCall) -> dict:  #
             "message": f"{filename} starts once the trays it needs have been tried",
         }
     return _start_print_result(code, filename)
+
+
+# A print started from here waits this long at most for its file to be read
+PREVIEW_SECONDS = 20
+
+
+async def _async_see_before_print(
+    entry: ElegooPrinterConfigEntry, client: ElegooCC2Client, filename: str
+) -> None:
+    """Read the file first: the printer does not serve it while it prints."""
+    previews = entry.runtime_data.previews
+    if not isinstance(previews, PreviewStore) or not client.is_idle:
+        return
+    file = client.printer_data.file_list.get(filename)
+    if file is None:
+        return
+    # A print does not wait long for its picture.
+    with contextlib.suppress(TimeoutError, OSError):
+        async with asyncio.timeout(PREVIEW_SECONDS):
+            await previews.async_fetch(file)
 
 
 def _start_print_result(code: int, filename: str) -> dict:
@@ -718,14 +743,36 @@ async def _async_upload_gcode(hass: HomeAssistant, call: ServiceCall) -> dict:
         }
 
     chunks = _read_chunks(hass, staged)
+    result: dict = {}
     try:
-        return await _upload_then_start(
+        result = await _upload_then_start(
             client, async_get_clientsession(hass), file, chunks, call
         )
     finally:
         # an upload that failed mid-stream leaves the generator open; close it
         # here so the file handle is released before the copy is removed
         await chunks.aclose()
+        entry = hass.config_entries.async_get_entry(call.data["entry_id"])
+        previews = entry.runtime_data.previews if entry else None
+        # Named in the answer once it is on the printer, started or not
+        if entry and result.get("filename") and isinstance(previews, PreviewStore):
+            entry.runtime_data.coordinator.async_files_changed()
+            hass.async_create_background_task(
+                _async_keep_preview(hass, previews, staged, file),
+                f"{DOMAIN} preview of an upload",
+            )
+        else:
+            await hass.async_add_executor_job(_remove_quietly, staged)
+    return result
+
+
+async def _async_keep_preview(
+    hass: HomeAssistant, previews: PreviewStore, staged: Path, file: UploadFile
+) -> None:
+    """Keep a light copy of a file that was uploaded, then remove the upload."""
+    try:
+        await previews.async_add(staged, file.name, file.size)
+    finally:
         await hass.async_add_executor_job(_remove_quietly, staged)
 
 
@@ -2046,6 +2093,9 @@ async def async_setup_entry(
         coordinator=coordinator,
     )
 
+    if isinstance(client.client, ElegooCC2Client):
+        await _async_open_records(hass, entry, client.client)
+
     # Serve the Jupiter 2 upload card (if applicable)
     if isinstance(client.client, Jupiter2Client):
         await setup_ws_bridge(hass, entry)
@@ -2096,6 +2146,23 @@ async def async_setup_entry(
         await async_show_remote(hass)
 
     return True
+
+
+async def _async_open_records(
+    hass: HomeAssistant, entry: ElegooPrinterConfigEntry, client: ElegooCC2Client
+) -> None:
+    """Pick up what is kept of a CC2's prints, spools and files."""
+    source = client.gcode_source
+    previews = PreviewStore(
+        hass, entry.entry_id, source if isinstance(source, CC2GCodeDownloader) else None
+    )
+    await previews.async_load()
+    print_log = PrintLog(hass, entry.entry_id)
+    await print_log.async_load()
+    client.on_print_started = print_log.started
+    entry.runtime_data.previews = previews
+    entry.runtime_data.print_log = print_log
+    entry.async_on_unload(previews.stop)
 
 
 async def async_unload_entry(
@@ -2210,6 +2277,9 @@ async def async_remove_entry(
             await teardown_ws_bridge(hass, entry)
 
     await PrintJobStore.async_remove_entry(hass, entry.entry_id)
+    if config.get("transport_type") == TransportType.CC2_MQTT.value:
+        await PreviewStore(hass, entry.entry_id, None).async_remove()
+        await PrintLog(hass, entry.entry_id).async_remove()
     if not any(
         isinstance(other.runtime_data.api.client, ElegooCC2Client)
         for other in hass.config_entries.async_loaded_entries(DOMAIN)

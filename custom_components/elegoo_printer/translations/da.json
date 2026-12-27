@@ -446,6 +446,14 @@
       "canvas_auto_refill": {
         "name": "Automatisk genopfyldning (Canvas)"
       }
+    },
+    "number": {
+      "tray_remaining": {
+        "name": "Tilbage {tray}"
+      },
+      "spool_remaining": {
+        "name": "Tilbage på spolen"
+      }
     }
   }
 }

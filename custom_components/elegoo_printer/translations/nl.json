@@ -446,6 +446,14 @@
       "canvas_auto_refill": {
         "name": "Automatisch bijvullen Canvas"
       }
+    },
+    "number": {
+      "tray_remaining": {
+        "name": "Resterend {tray}"
+      },
+      "spool_remaining": {
+        "name": "Resterend op spoel"
+      }
     }
   }
 }

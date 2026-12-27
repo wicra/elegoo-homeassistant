@@ -25,6 +25,8 @@ from custom_components.elegoo_printer.const import (
     POLL_INTERVAL_OFFLINE_SECONDS,
     POLL_WATCHED_SECONDS,
 )
+from custom_components.elegoo_printer.gcode.previews import PreviewStore
+from custom_components.elegoo_printer.print_log import PrintLog
 from custom_components.elegoo_printer.sdcp.exceptions import (
     PRINT_TRANSPORT_ERRORS,
     ElegooPrinterNotConnectedError,
@@ -283,6 +285,7 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
 
             await self._refresh_canvas_if_due(api, now)
             await self._refresh_file_list_if_due(api, now)
+            await self._keep_records(api)
 
             self._replay_cc2_print_status_transitions()
             self._sync_device_firmware()
@@ -500,6 +503,24 @@ class ElegooDataUpdateCoordinator(DataUpdateCoordinator):
                 self.name,
                 error,
             )
+
+    async def _keep_records(self, api: Any) -> None:
+        """Keep what a CC2 forgets: what was printed, and what its files look like."""
+        client = api.client
+        if not isinstance(client, ElegooCC2Client):
+            return
+        records = self.config_entry.runtime_data
+        if isinstance(records.print_log, PrintLog):
+            await records.print_log.async_update(client)
+        if isinstance(records.previews, PreviewStore) and client.is_idle:
+            records.previews.read_ahead(
+                list(client.printer_data.file_list.values()), lambda: client.is_idle
+            )
+
+    @callback
+    def async_files_changed(self) -> None:
+        """Read the list of files again at the next poll: one was added."""
+        self._last_file_list_check = None
 
     async def _refresh_file_list_if_due(self, api: Any, now: datetime) -> None:
         """

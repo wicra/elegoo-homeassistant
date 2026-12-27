@@ -446,6 +446,14 @@
       "canvas_auto_refill": {
         "name": "Relais automatique du Canvas"
       }
+    },
+    "number": {
+      "tray_remaining": {
+        "name": "Reste {tray}"
+      },
+      "spool_remaining": {
+        "name": "Reste de la bobine"
+      }
     }
   }
 }

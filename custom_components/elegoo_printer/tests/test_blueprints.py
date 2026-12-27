@@ -6,10 +6,13 @@ from pathlib import Path
 
 import pytest
 from homeassistant.components.automation.config import AUTOMATION_BLUEPRINT_SCHEMA
-from homeassistant.components.blueprint.models import Blueprint
 from homeassistant.util.yaml import load_yaml_dict
 
 from custom_components.elegoo_printer.cc2.diagnosis import CC2Stage
+
+# Only this test needs it: hassfest would take an import statement for a
+# dependency of the integration
+Blueprint = pytest.importorskip("homeassistant.components.blueprint.models").Blueprint
 
 FOLDER = Path(__file__).parents[3] / "blueprints" / "automation" / "elegoo_printer"
 

@@ -48,7 +48,10 @@ def _entry(client: object, state: ConfigEntryState = ConfigEntryState.LOADED) ->
         data={"id": "abc"},
         state=state,
         runtime_data=SimpleNamespace(
-            api=SimpleNamespace(client=client), coordinator=MagicMock()
+            api=SimpleNamespace(client=client),
+            coordinator=MagicMock(),
+            previews=None,
+            print_log=None,
         ),
     )
 
@@ -129,7 +132,7 @@ async def test_page_is_added_once_and_taken_away() -> None:
         assert re.search(r"\?v=[0-9a-f]{8}$", panel["module_url"])
         assert panel["sidebar_title"] == "Imprimante 3D"
         hass.http.async_register_static_paths.assert_awaited_once()
-        assert command.call_count == 2
+        assert command.call_count == 4
 
         remote.async_hide_remote(hass)
         remove.assert_called_once_with(hass, remote.PAGE)
@@ -176,11 +179,122 @@ def test_page_learns_what_a_file_is_made_of() -> None:
             "grams": 8.5,
             "seconds": 3600,
             "layers": 12,
+            "weights": [],
         },
     )
     for unknown in (_ask_about(entry, "x"), _ask_about(None, "two.gcode")):
         unknown.send_result.assert_not_called()
         assert unknown.send_error.call_args.args[1] == "not_found"
+
+
+def _copies(tmp_path: Path) -> MagicMock:
+    """Return a store that has a copy of two.gcode only."""
+    copies = MagicMock(reading=None)
+    copies.find = lambda name, _size=None: (
+        {"key": "abc", "picture": True, "grams": [1.5]} if name == "two.gcode" else None
+    )
+    copies.path = lambda key, suffix: (
+        tmp_path / f"{key}{suffix}" if key == "abc" else None
+    )
+    return copies
+
+
+def _ask(command: object, entry: object, **message: str) -> MagicMock:
+    hass, connection = MagicMock(), MagicMock()
+    hass.config_entries.async_get_entry.return_value = entry
+    with patch.object(
+        remote, "async_sign_path", lambda _hass, path, _for: f"{path}?signed"
+    ):
+        command(hass, connection, {"id": 7, "entry_id": "one", **message})
+    return connection
+
+
+def _printer_with_files(tmp_path: Path) -> tuple[MagicMock, SimpleNamespace]:
+    client = MagicMock(spec=ElegooCC2Client, is_idle=True)
+    client.printer_data = PrinterData()
+    client.printer_data.file_list = {
+        name: PrinterFile({"filename": name, "size": 9})
+        for name in ("two.gcode", "new.gcode")
+    }
+    entry = _entry(client)
+    entry.runtime_data.previews = _copies(tmp_path)
+    entry.runtime_data.print_log = MagicMock(
+        prints=[{"task_id": "t1", "name": "two", "result": "complete"}],
+        colors_of=lambda _client, _file: {0: "#000000"},
+    )
+    return client, entry
+
+
+def test_page_is_shown_the_way_to_a_copy(tmp_path: Path) -> None:
+    """The print that runs, the last one, or any file on the printer."""
+    client, entry = _printer_with_files(tmp_path)
+    previews = entry.runtime_data.previews
+    address = "/api/elegoo_printer/preview/one/abc.3d?signed"
+
+    # Nothing is printed: the last print
+    answer = _ask(remote._ws_preview, entry).send_result.call_args.args[1]
+    assert answer == {
+        "filename": "two.gcode",
+        "reading": False,
+        "lines": address,
+        "colors": {0: "#000000"},
+    }
+    previews.read_ahead.assert_not_called()
+
+    # One that was not read yet is read, but not while something is printed
+    for idle in (True, False):
+        client.is_idle = idle
+        answer = _ask(remote._ws_preview, entry, filename="new.gcode")
+        assert answer.send_result.call_args.args[1]["lines"] is None
+    previews.read_ahead.assert_called_once()
+
+    client.printer_data.status.print_info.filename = "new.gcode"
+    answer = _ask(remote._ws_preview, entry).send_result.call_args.args[1]
+    assert answer["filename"] == "new.gcode"
+
+    _ask(remote._ws_preview, None).send_error.assert_called_once()
+
+
+def test_page_is_told_the_past_prints(tmp_path: Path) -> None:
+    """With their picture when there is one."""
+    _, entry = _printer_with_files(tmp_path)
+
+    answer = _ask(remote._ws_prints, entry).send_result.call_args.args[1]
+    assert answer["prints"] == [
+        {
+            "task_id": "t1",
+            "name": "two",
+            "result": "complete",
+            "timelapse": "none",
+            "drawn": True,
+            "picture": "/api/elegoo_printer/preview/one/abc.png?signed",
+        }
+    ]
+    entry.runtime_data.print_log = None
+    _ask(remote._ws_prints, entry).send_error.assert_called_once()
+
+
+async def test_only_copies_are_served(tmp_path: Path) -> None:
+    """Whatever else is asked for is not there."""
+    _, entry = _printer_with_files(tmp_path)
+    (tmp_path / "abc.3d").write_bytes(b"lines")
+    hass = MagicMock()
+    hass.config_entries.async_get_entry = {"one": entry}.get
+    hass.async_add_executor_job = AsyncMock(side_effect=lambda job: job())
+    view = remote.ElegooPreviewView(hass)
+    assert view.requires_auth
+
+    found = await view.get(MagicMock(), "one", "abc.3d")
+    assert found.status == 200
+    assert found.headers["Content-Encoding"] == "gzip"
+    for entry_id, name in (
+        ("one", "abc.png"),  # none was made
+        ("one", "abc.py"),
+        ("one", "abc"),
+        ("one", "xyz.3d"),
+        ("two", "abc.3d"),
+    ):
+        assert (await view.get(MagicMock(), entry_id, name)).status == 404
 
 
 def test_page_only_uses_entities_that_exist() -> None:
@@ -196,6 +310,7 @@ def test_page_only_uses_entities_that_exist() -> None:
     }
     # Entities that have their own class
     known |= {"canvas_auto_refill", "chamber_camera", "print_file", "print_tray"}
+    known |= {"spool_remaining"}
 
     assert len(used) > 30
     assert used <= known, used - known

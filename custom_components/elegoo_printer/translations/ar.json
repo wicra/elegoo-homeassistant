@@ -446,6 +446,14 @@
       "canvas_auto_refill": {
         "name": "إعادة التعبئة التلقائية في Canvas"
       }
+    },
+    "number": {
+      "tray_remaining": {
+        "name": "المتبقي {tray}"
+      },
+      "spool_remaining": {
+        "name": "المتبقي في البكرة"
+      }
     }
   }
 }

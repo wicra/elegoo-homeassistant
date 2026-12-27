@@ -8,27 +8,37 @@ the language and on the user.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from hashlib import sha256
+from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
+from aiohttp import web
 from homeassistant.components import frontend, panel_custom, websocket_api
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import HomeAssistantView, StaticPathConfig
+from homeassistant.components.http.auth import async_sign_path
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
 from .cc2.client import ElegooCC2Client
 from .const import CONF_ID, DOMAIN
+from .gcode.previews import LINES, PICTURE, PreviewStore
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 PAGE = "elegoo-remote"
-_SCRIPT = "/elegoo_printer/remote.js"
-_FILE = Path(__file__).parent / "frontend" / "remote.js"
+_FOLDER = Path(__file__).parent / "frontend"
+_ADDRESS = "/elegoo_printer/frontend"
+VIEW_URL = "/api/elegoo_printer/preview/{entry_id}/{name}"
+# Long enough for a page that stays open; it asks again after that
+_SIGNED_FOR = timedelta(hours=12)
+# What the page shows of the past
+_PRINTS_SHOWN = 100
 _REGISTERED = f"{DOMAIN}_remote"
 # The sidebar takes one title for everyone: the language of Home Assistant.
 _TITLES = {"fr": "Imprimante 3D", "de": "3D-Drucker", "es": "Impresora 3D"}
@@ -39,22 +49,31 @@ async def async_show_remote(hass: HomeAssistant) -> None:
     if not hass.data.get(_REGISTERED):
         hass.data[_REGISTERED] = True
         await hass.http.async_register_static_paths(
-            [StaticPathConfig(_SCRIPT, str(_FILE), cache_headers=False)]
+            [StaticPathConfig(_ADDRESS, str(_FOLDER), cache_headers=False)]
         )
+        hass.http.register_view(ElegooPreviewView(hass))
         websocket_api.async_register_command(hass, _ws_remote)
         websocket_api.async_register_command(hass, _ws_file)
+        websocket_api.async_register_command(hass, _ws_preview)
+        websocket_api.async_register_command(hass, _ws_prints)
     if PAGE in hass.data.get(frontend.DATA_PANELS, {}):
         return
     # Named after what it holds: a browser never shows the page of another version
-    page = await hass.async_add_executor_job(_FILE.read_bytes)
+    version = await hass.async_add_executor_job(_version)
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=PAGE,
         webcomponent_name=PAGE,
         sidebar_title=_TITLES.get(hass.config.language, "3D printer"),
         sidebar_icon="mdi:printer-3d",
-        module_url=f"{_SCRIPT}?v={sha256(page).hexdigest()[:8]}",
+        module_url=f"{_ADDRESS}/remote.js?v={version}",
     )
+
+
+def _version() -> str:
+    """Name what the page is made of; it hands the name on to its other parts."""
+    parts = sorted(_FOLDER.glob("*.js"))
+    return sha256(b"".join(part.read_bytes() for part in parts)).hexdigest()[:8]
 
 
 @callback
@@ -112,7 +131,7 @@ def _ws_file(
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
     client = _client(entry)
     file = client.printer_data.file_list.get(msg["filename"]) if client else None
-    if file is None:
+    if entry is None or file is None:
         connection.send_error(
             msg["id"], websocket_api.ERR_NOT_FOUND, "This file is not on the printer"
         )
@@ -124,8 +143,139 @@ def _ws_file(
             "grams": file.filament_used,
             "seconds": file.print_time,
             "layers": file.layers,
+            # of each filament, in the order of the tools
+            "weights": (_copy(entry, file.name) or {}).get("grams", []),
         },
     )
+
+
+def _copy(entry: ConfigEntry, filename: str) -> dict[str, Any] | None:
+    """Return the light copy of a file that is on the printer, or was."""
+    previews: PreviewStore | None = entry.runtime_data.previews
+    if previews is None:
+        return None
+    file = entry.runtime_data.api.client.printer_data.file_list.get(filename)
+    return previews.find(filename, file.size if file else None)
+
+
+def _signed(hass: HomeAssistant, entry_id: str, key: str, suffix: str) -> str:
+    """Return the address of a part of a copy, for whoever is asking."""
+    address = VIEW_URL.format(entry_id=entry_id, name=f"{key}{suffix}")
+    return async_sign_path(hass, address, _SIGNED_FOR)
+
+
+@callback
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "elegoo_printer/preview",
+        vol.Required("entry_id"): str,
+        vol.Optional("filename"): str,
+    }
+)
+def _ws_preview(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Say where to find the light copy of a file, by default the one printed."""
+    entry = hass.config_entries.async_get_entry(msg["entry_id"])
+    client = _client(entry)
+    if entry is None or client is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such printer")
+        return
+    print_log, previews = entry.runtime_data.print_log, entry.runtime_data.previews
+    filename = msg.get("filename") or client.printer_data.status.print_info.filename
+    if not filename and print_log and print_log.prints:
+        filename = f"{print_log.prints[0]['name']}.gcode"
+    copy = _copy(entry, filename) if filename else None
+    file = client.printer_data.file_list.get(filename)
+    if copy is None and file and previews and client.is_idle:
+        previews.read_ahead([file], lambda: client.is_idle)
+    connection.send_result(
+        msg["id"],
+        {
+            "filename": filename or None,
+            "reading": bool(previews and filename and previews.reading == filename),
+            "lines": _signed(hass, entry.entry_id, copy["key"], LINES)
+            if copy
+            else None,
+            "colors": print_log.colors_of(client, filename)
+            if print_log and filename
+            else {},
+        },
+    )
+
+
+@callback
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "elegoo_printer/prints",
+        vol.Required("entry_id"): str,
+    }
+)
+def _ws_prints(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return the past prints: what became of them, and what they used."""
+    entry = hass.config_entries.async_get_entry(msg["entry_id"])
+    client = _client(entry)
+    if entry is None or client is None or entry.runtime_data.print_log is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such printer")
+        return
+    videos = {
+        task.task_id: task.timelapse.value for task in client.printer_data.print_tasks
+    }
+    prints = []
+    for one in entry.runtime_data.print_log.prints[:_PRINTS_SHOWN]:
+        copy = _copy(entry, one.get("file") or f"{one['name']}.gcode")
+        prints.append(
+            {
+                **one,
+                "timelapse": videos.get(one["task_id"], "none"),
+                "drawn": copy is not None,
+                "picture": _signed(hass, entry.entry_id, copy["key"], PICTURE)
+                if copy and copy["picture"]
+                else None,
+            }
+        )
+    connection.send_result(msg["id"], {"prints": prints})
+
+
+class ElegooPreviewView(HomeAssistantView):
+    """Serve the light copy of a file, or its picture."""
+
+    url = VIEW_URL
+    name = "api:elegoo_printer:preview"
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Serve the copies of this Home Assistant's printers."""
+        self._hass = hass
+
+    async def get(
+        self,
+        request: web.Request,  # noqa: ARG002
+        entry_id: str,
+        name: str,
+    ) -> web.StreamResponse:
+        """Return the file."""
+        entry = self._hass.config_entries.async_get_entry(entry_id)
+        key, dot, suffix = name.partition(".")
+        previews = entry.runtime_data.previews if entry and _client(entry) else None
+        path = None
+        if previews is not None and dot + suffix in (LINES, PICTURE):
+            path = previews.path(key, dot + suffix)
+        if path is None or not await self._hass.async_add_executor_job(path.is_file):
+            return web.Response(status=HTTPStatus.NOT_FOUND)
+        # A copy never changes: another file has another name.
+        headers = {"Cache-Control": "private, max-age=31536000, immutable"}
+        if path.suffix == PICTURE:
+            headers["Content-Type"] = "image/png"
+        else:
+            headers["Content-Type"] = "application/octet-stream"
+            headers["Content-Encoding"] = "gzip"
+        return web.FileResponse(path, headers=headers)
 
 
 def _client(entry: ConfigEntry | None) -> ElegooCC2Client | None:

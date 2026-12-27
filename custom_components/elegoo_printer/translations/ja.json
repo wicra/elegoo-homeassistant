@@ -446,6 +446,14 @@
       "canvas_auto_refill": {
         "name": "Canvas自動補充"
       }
+    },
+    "number": {
+      "tray_remaining": {
+        "name": "{tray} 残量"
+      },
+      "spool_remaining": {
+        "name": "スプール残量"
+      }
     }
   }
 }
