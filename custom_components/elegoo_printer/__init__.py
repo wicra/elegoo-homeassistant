@@ -14,11 +14,11 @@ import math
 import os
 import re
 import tempfile
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from functools import partial
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, BinaryIO, NamedTuple
 from urllib.parse import unquote
 
 import voluptuous as vol
@@ -85,6 +85,7 @@ from .jupiter2.client import Jupiter2Client
 from .jupiter2.const import JUPITER_HTTP_PORT
 from .jupiter2.upload import upload_file as jupiter2_upload_file
 from .jupiter2.ws_bridge import setup_ws_bridge, teardown_ws_bridge
+from .pieces import is_in_pieces, pieces_of
 from .print_log import PrintLog
 from .remote import async_hide_remote, async_show_remote
 from .sdcp.exceptions import (
@@ -102,6 +103,7 @@ if TYPE_CHECKING:
         AsyncIterator,
         Awaitable,
         Callable,
+        Iterator,
         Mapping,
         Sequence,
     )
@@ -270,6 +272,8 @@ SERVICE_START_PRINT_SCHEMA = vol.Schema(
         # every job; users who want a faster reprint pass false.
         vol.Optional("bed_leveling", default=True): bool,
         vol.Optional("check_trays", default=False): bool,
+        vol.Optional("timelapse"): bool,
+        vol.Optional("plate_side"): vol.All(str, vol.Upper, vol.In(["A", "B"])),
     }
 )
 
@@ -283,7 +287,8 @@ async def _async_start_print(hass: HomeAssistant, call: ServiceCall) -> dict:  #
     ``entry_id``, ``filename``, optional ``tray`` (0-based Canvas tray mapped
     to every G-code tool the file reports) or ``tool_map`` (one tray per tool,
     for a multi-colour file; exclusive with ``tray``), ``bed_leveling``
-    (default on, as the slicer does) and ``check_trays`` (default off: loads the
+    (default on, as the slicer does), ``timelapse``, ``plate_side`` (``A``
+    textured, ``B`` smooth) and ``check_trays`` (default off: loads the
     trays the print needs first, and starts it only if they feed), and returns a
     definitive ``{success, message|error}`` result (supports_response=optional).
     """
@@ -338,7 +343,10 @@ async def _async_start_print(hass: HomeAssistant, call: ServiceCall) -> dict:  #
             }
     # Passed only when given, so a call without it reaches the client exactly as
     # it did before `tool_map` existed.
-    extra = {"tool_map": tool_map} if tool_map is not None else {}
+    extra: dict[str, Any] = {} if tool_map is None else {"tool_map": tool_map}
+    extra |= {
+        key: call.data[key] for key in ("timelapse", "plate_side") if key in call.data
+    }
     await _async_see_before_print(entry, client, filename)
     check = call.data.get("check_trays", False)
     start = client.print_once_checked if check else client.print_start
@@ -615,6 +623,20 @@ def _remove_quietly(path: Path) -> None:
         LOGGER.warning("Could not remove staged upload %s", path)
 
 
+@contextmanager
+def _uploaded(hass: HomeAssistant, file_id: str) -> Iterator[tuple[str, BinaryIO]]:
+    """Open a file that reached Home Assistant, whole or in pieces."""
+    if is_in_pieces(file_id):
+        with pieces_of(hass).open(file_id) as sent:
+            yield sent
+        return
+    with process_uploaded_file(hass, file_id) as path, path.open("rb") as src:
+        # The name arrives percent-encoded ("Rapid%20PLA%2B"), whichever client
+        # uploaded it, and the printer stores it decoded. Decode here too, so
+        # the response and the start command name the file the printer shows.
+        yield unquote(path.name), src
+
+
 def _stage_upload(
     hass: HomeAssistant, file_id: str
 ) -> tuple[str, Path | None, UploadFile | None]:
@@ -627,11 +649,7 @@ def _stage_upload(
     and MD5; the path and file are None when the name is not a .gcode file.
     The caller removes the staged copy, whatever happens in between.
     """
-    with process_uploaded_file(hass, file_id) as path:
-        # The name arrives percent-encoded ("Rapid%20PLA%2B"), whichever client
-        # uploaded it, and the printer stores it decoded. Decode here too, so
-        # the response and the start command name the file the printer shows.
-        name = unquote(path.name)
+    with _uploaded(hass, file_id) as (name, src):
         # the selector's `accept` is a browser hint only; the service is also
         # reachable from automations and the API, where any file id can be
         # handed in. Checked before copying, so a wrong file is never touched.
@@ -642,7 +660,7 @@ def _stage_upload(
         digest = hashlib.md5(usedforsecurity=False)
         size = 0
         try:
-            with os.fdopen(fd, "wb") as dst, path.open("rb") as src:
+            with os.fdopen(fd, "wb") as dst:
                 while chunk := src.read(UPLOAD_CHUNK_SIZE):
                     digest.update(chunk)
                     dst.write(chunk)

@@ -332,6 +332,8 @@ data:
   tray: 2                    # optional, Canvas tray 0-3 (A1-A4), mapped to every G-code tool the file uses
   bed_leveling: true         # optional, default true: auto bed leveling first (~3 min), as the slicer does
   check_trays: false         # optional, default false: load the trays it needs first, and start only if they feed
+  timelapse: true            # optional: film the print, or not; left out, as for the print before
+  plate_side: B              # optional: A textured, B smooth; left out, as for the print before
 ```
 
 For a **multi-colour file** where each tool needs its own tray, give `tool_map` instead of `tray`:

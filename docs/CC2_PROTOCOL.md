@@ -2184,7 +2184,7 @@ This section documents the complete sequence of events when ElegooSlicer sends a
 |-------|------|-------------|
 | `delay_video` | bool | **Timelapse recording on/off — not a stream delay.** See the note below. Elegoo's SDK gates it on printer capability, so a printer without timelapse support always receives `false`. This integration never sends the field |
 | `printer_check` | bool | Auto bed leveling. Three states, measured on 02.01.00.00: `true` always levels (~200 s), `false` never does, and leaving the key out lets the printer decide. ElegooSlicer sends `true`, or `false` when its bed-leveling box is unchecked |
-| `print_layout` | string | Layout option (model-specific) |
+| `print_layout` | string | Side of the build plate: `A` textured, `B` smooth |
 | `bedlevel_force` | bool | Force bed leveling before print |
 | `slot_map` | array | Canvas/AMS filament mapping, see [Printing with Canvas](#printing-with-canvas) |
 

@@ -8,7 +8,8 @@ the language and on the user.
 
 from __future__ import annotations
 
-from datetime import timedelta
+import contextlib
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from http import HTTPStatus
 from pathlib import Path
@@ -26,10 +27,14 @@ from homeassistant.helpers import entity_registry as er
 from .cc2.client import ElegooCC2Client
 from .const import CONF_ID, DOMAIN
 from .gcode.previews import LINES, PICTURE, PreviewStore
+from .pieces import LARGEST, ElegooUploadView, pieces_of
+from .sdcp.exceptions import PRINT_TRANSPORT_ERRORS
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
+
+    from .sdcp.models.file_info import PrinterFile
 
 PAGE = "elegoo-remote"
 _FOLDER = Path(__file__).parent / "frontend"
@@ -40,6 +45,8 @@ _SIGNED_FOR = timedelta(hours=12)
 # What the page shows of the past
 _PRINTS_SHOWN = 100
 _REGISTERED = f"{DOMAIN}_remote"
+# For the apps that use this too: what they may ask beyond the first version
+_OFFERS = ["files", "upload", "timelapse"]
 # The sidebar takes one title for everyone: the language of Home Assistant.
 _TITLES = {"fr": "Imprimante 3D", "de": "3D-Drucker", "es": "Impresora 3D"}
 
@@ -52,8 +59,11 @@ async def async_show_remote(hass: HomeAssistant) -> None:
             [StaticPathConfig(_ADDRESS, str(_FOLDER), cache_headers=False)]
         )
         hass.http.register_view(ElegooPreviewView(hass))
+        hass.http.register_view(ElegooUploadView(hass))
         websocket_api.async_register_command(hass, _ws_remote)
         websocket_api.async_register_command(hass, _ws_file)
+        websocket_api.async_register_command(hass, _ws_files)
+        websocket_api.async_register_command(hass, _ws_upload)
         websocket_api.async_register_command(hass, _ws_preview)
         websocket_api.async_register_command(hass, _ws_prints)
     if PAGE in hass.data.get(frontend.DATA_PANELS, {}):
@@ -111,7 +121,7 @@ def _ws_remote(
                 },
             }
         )
-    connection.send_result(msg["id"], {"printers": printers})
+    connection.send_result(msg["id"], {"printers": printers, "offers": _OFFERS})
 
 
 @callback
@@ -136,17 +146,80 @@ def _ws_file(
             msg["id"], websocket_api.ERR_NOT_FOUND, "This file is not on the printer"
         )
         return
-    connection.send_result(
-        msg["id"],
-        {
-            "filaments": file.filaments,
-            "grams": file.filament_used,
-            "seconds": file.print_time,
-            "layers": file.layers,
-            # of each filament, in the order of the tools
-            "weights": (_copy(entry, file.name) or {}).get("grams", []),
-        },
+    connection.send_result(msg["id"], _about(file, _copy(entry, file.name)))
+
+
+def _about(file: PrinterFile, copy: dict[str, Any] | None) -> dict[str, Any]:
+    return {
+        "filaments": file.filaments,
+        "grams": file.filament_used,
+        "seconds": file.print_time,
+        "layers": file.layers,
+        # of each filament, in the order of the tools
+        "weights": (copy or {}).get("grams", []),
+    }
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "elegoo_printer/files", vol.Required("entry_id"): str}
+)
+@websocket_api.async_response
+async def _ws_files(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """List the files on the printer with what is known of them, the latest first."""
+    entry = hass.config_entries.async_get_entry(msg["entry_id"])
+    client = _client(entry)
+    if entry is None or client is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such printer")
+        return
+    # Without an answer, those it had a moment ago
+    with contextlib.suppress(*PRINT_TRANSPORT_ERRORS):
+        await client.get_file_list()
+    never = datetime.min.replace(tzinfo=UTC)
+    files = sorted(
+        client.printer_data.file_list.values(),
+        key=lambda file: file.created or never,
+        reverse=True,
     )
+    listed = []
+    for file in files:
+        copy = _copy(entry, file.name)
+        listed.append(
+            {
+                "name": file.name,
+                "size": file.size,
+                **_about(file, copy),
+                "picture": _signed(hass, entry.entry_id, copy["key"], PICTURE)
+                if copy and copy["picture"]
+                else None,
+            }
+        )
+    connection.send_result(msg["id"], {"files": listed})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "elegoo_printer/upload",
+        vol.Required("entry_id"): str,
+        vol.Required("filename"): vol.All(str, vol.Match(r"(?i)^[^/\\]+\.gcode$")),
+        vol.Required("size"): vol.All(int, vol.Range(min=1, max=LARGEST)),
+    }
+)
+@websocket_api.async_response
+async def _ws_upload(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Announce a file that comes in pieces, see pieces.py."""
+    if _client(hass.config_entries.async_get_entry(msg["entry_id"])) is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such printer")
+        return
+    upload_id = await pieces_of(hass).begin(msg["filename"], msg["size"])
+    connection.send_result(msg["id"], {"id": upload_id})
 
 
 def _copy(entry: ConfigEntry, filename: str) -> dict[str, Any] | None:

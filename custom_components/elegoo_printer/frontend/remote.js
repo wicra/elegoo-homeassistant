@@ -97,6 +97,8 @@ const TEXTS = {
     automatic: "The printer decides",
     level: "Measure the plate first",
     check: "Try the trays first (about 1 min each)",
+    film: "Make a time-lapse",
+    smooth: "Smooth side of the plate up (B)",
     remove: "Delete",
     removeAsk: "Delete this file from the printer?",
     history: "Last prints",
@@ -217,6 +219,8 @@ const TEXTS = {
     automatic: "Au choix de l'imprimante",
     level: "Mesurer le plateau avant",
     check: "Essayer les bacs avant (environ 1 min chacun)",
+    film: "Faire une vidéo accélérée",
+    smooth: "Côté lisse du plateau vers le haut (B)",
     remove: "Supprimer",
     removeAsk: "Supprimer ce fichier de l'imprimante ?",
     history: "Historique",
@@ -396,6 +400,8 @@ class ElegooRemote extends HTMLElement {
     this._step = 10;
     this._level = remembered("level");
     this._check = remembered("check");
+    this._film = remembered("film");
+    this._smooth = remembered("smooth");
     this._pane = remembered("scene") ? "scene" : "picture";
   }
 
@@ -1211,6 +1217,7 @@ class ElegooRemote extends HTMLElement {
   async _start(file) {
     const t = this._t;
     const canvas = !!this._id("load_tray_a1");
+    const film = !!this._id("home_all"); // a Centauri Carbon 2
     const { filaments = [], weights = [], grams } = await this._about(file);
     const several = filaments.length > 1;
     const choice = (tool, alike) =>
@@ -1224,7 +1231,7 @@ class ElegooRemote extends HTMLElement {
         ? filaments.map((one) => `<label class="tray">${spool(one.color)}<span class="grow cut">${escape(one.name || t.tray)}${weights[one.t] ? `<br><small class="quiet">${t.needs(this._number(weights[one.t], 1))}</small>` : ""}</span>${choice(one.t, this._alike(one))}</label>`).join("")
         : `<label class="row"><span class="grow">${escape(t.tray)}</span>${choice(0)}</label>`;
     const tick = (id, words, yes) => `<label class="check"><input type="checkbox" id="${id}"${yes ? " checked" : ""}>${escape(words)}</label>`;
-    const more = `${trays}${tick("level", t.level, this._level)}${canvas ? tick("check", t.check, this._check) : ""}`;
+    const more = `${trays}${tick("level", t.level, this._level)}${canvas ? tick("check", t.check, this._check) : ""}${film ? tick("film", t.film, this._film) + tick("smooth", t.smooth, this._smooth) : ""}`;
     const dialog = this.shadowRoot.querySelector("dialog");
     const answer = this._ask(`${file.replace(/\.gcode$/, "")} — ${t.printAsk}`, t.printIt, { more: `${more}<div class="bad" id="short" role="status"></div>` });
     const warn = () => (dialog.querySelector("#short").innerHTML = this._short(dialog, weights, grams).map(escape).join("<br>"));
@@ -1233,11 +1240,17 @@ class ElegooRemote extends HTMLElement {
     if (!(await answer)) return;
     this._level = dialog.querySelector("#level").checked;
     this._check = !!dialog.querySelector("#check")?.checked;
+    this._film = !!dialog.querySelector("#film")?.checked;
+    this._smooth = !!dialog.querySelector("#smooth")?.checked;
     remember("level", this._level);
     if (canvas) remember("check", this._check);
+    if (film) {
+      remember("film", this._film);
+      remember("smooth", this._smooth);
+    }
     const chosen = [...dialog.querySelectorAll("[data-tool]")].map((field) => ({ t: Number(field.dataset.tool), tray: Number(field.value) }));
     const from = several ? { tool_map: chosen } : chosen[0]?.tray >= 0 ? { tray: chosen[0].tray } : {};
-    if (await this._order("start_print", { filename: file, bed_leveling: this._level, ...(this._check ? { check_trays: true } : {}), ...from })) this._say(t.sent);
+    if (await this._order("start_print", { filename: file, bed_leveling: this._level, ...(this._check ? { check_trays: true } : {}), ...(film ? { timelapse: this._film, plate_side: this._smooth ? "B" : "A" } : {}), ...from })) this._say(t.sent);
   }
 
   /** Say which spools will not last for a print, by the trays chosen for it. */
