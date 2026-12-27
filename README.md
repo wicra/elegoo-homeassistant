@@ -538,6 +538,8 @@ Whoever does not want it can hide it: Home Assistant lets each user edit the sid
 ## 🤖 Automation Blueprints
 Includes a blueprint for mobile notifications. [Import it here.](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/danielcherubini/elegoo-homeassistant/blob/main/blueprints/automation/elegoo_printer/elegoo_printer_progress.yaml)
 
+**The printer needs you (Centauri Carbon 2):** says on your phone what stopped a print, with a picture from the camera and two buttons: one opens the [Remote page](#️-remote-page-centauri-carbon-2) to load the filament again, the other resumes the print. It also tells when a step such as a colour change drags on, and takes its notification back once the printer is fine. [Import it here.](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/danielcherubini/elegoo-homeassistant/blob/main/blueprints/automation/elegoo_printer/elegoo_cc2_needs_you.yaml)
+
 ## 🧵 Spoolman Integration
 Compatible with
 [Spoolman Home Assistant](https://github.com/Disane87/spoolman-homeassistant).
