@@ -71,6 +71,16 @@ start_print:
       default: true
       selector:
         boolean:
+    check_trays:
+      name: Try the trays first
+      description: >-
+        Load each Canvas tray the print needs to the head before it starts, and
+        do not start it if one does not feed. Takes about a minute per tray. The "Canvas test" sensor tells how it goes. Centauri Carbon 2
+        only.
+      required: false
+      default: false
+      selector:
+        boolean:
 
 load_filament:
   name: Load Filament

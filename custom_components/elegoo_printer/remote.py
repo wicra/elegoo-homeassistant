@@ -23,6 +23,7 @@ from .cc2.client import ElegooCC2Client
 from .const import CONF_ID, DOMAIN
 
 if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 PAGE = "elegoo-remote"
@@ -41,6 +42,7 @@ async def async_show_remote(hass: HomeAssistant) -> None:
             [StaticPathConfig(_SCRIPT, str(_FILE), cache_headers=False)]
         )
         websocket_api.async_register_command(hass, _ws_remote)
+        websocket_api.async_register_command(hass, _ws_file)
     if PAGE in hass.data.get(frontend.DATA_PANELS, {}):
         return
     # Named after what it holds: a browser never shows the page of another version
@@ -73,9 +75,7 @@ def _ws_remote(
     registry = er.async_get(hass)
     printers = []
     for entry in hass.config_entries.async_entries(DOMAIN):
-        if entry.state is not ConfigEntryState.LOADED or not isinstance(
-            entry.runtime_data.api.client, ElegooCC2Client
-        ):
+        if _client(entry) is None:
             continue
         # The page asks again as long as it is open: show it what happens now
         entry.runtime_data.coordinator.async_watch()
@@ -93,3 +93,48 @@ def _ws_remote(
             }
         )
     connection.send_result(msg["id"], {"printers": printers})
+
+
+@callback
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "elegoo_printer/file",
+        vol.Required("entry_id"): str,
+        vol.Required("filename"): str,
+    }
+)
+def _ws_file(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Say what a file on the printer is made of, before it is printed."""
+    entry = hass.config_entries.async_get_entry(msg["entry_id"])
+    client = _client(entry)
+    file = client.printer_data.file_list.get(msg["filename"]) if client else None
+    if file is None:
+        connection.send_error(
+            msg["id"], websocket_api.ERR_NOT_FOUND, "This file is not on the printer"
+        )
+        return
+    connection.send_result(
+        msg["id"],
+        {
+            "filaments": file.filaments,
+            "grams": file.filament_used,
+            "seconds": file.print_time,
+            "layers": file.layers,
+        },
+    )
+
+
+def _client(entry: ConfigEntry | None) -> ElegooCC2Client | None:
+    """Return the printer behind an entry, if this page is for it."""
+    if (
+        entry is None
+        or entry.domain != DOMAIN
+        or entry.state is not ConfigEntryState.LOADED
+    ):
+        return None
+    client = entry.runtime_data.api.client
+    return client if isinstance(client, ElegooCC2Client) else None

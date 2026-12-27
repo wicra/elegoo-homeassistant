@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from unittest.mock import AsyncMock, patch
+from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
@@ -12,11 +13,12 @@ from custom_components.elegoo_printer.cc2.client import ElegooCC2Client
 from custom_components.elegoo_printer.cc2.const import (
     CC2_CMD_GET_CANVAS_STATUS,
     CC2_CMD_LOAD_TRAY,
+    CC2_CMD_START_PRINT,
     CC2_CMD_UNLOAD_TRAY,
     CC2_STATUS_IDLE,
     CC2_STATUS_PRINTING,
 )
-from custom_components.elegoo_printer.cc2.diagnosis import fault_of
+from custom_components.elegoo_printer.cc2.diagnosis import CC2Stage, fault_of
 from custom_components.elegoo_printer.definitions import (
     PRINTER_FDM_BUTTONS_CC2_CANVAS,
     PRINTER_STATUS_CC2_CANVAS_TEST,
@@ -32,6 +34,9 @@ from custom_components.elegoo_printer.sdcp.models.ams import (
 )
 from custom_components.elegoo_printer.sdcp.models.enums import PrinterType
 from custom_components.elegoo_printer.sdcp.models.printer import Printer
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
 
 BUSY = 3
 
@@ -52,6 +57,8 @@ class FakePrinter:
         self.active = active
         self.empty = empty
         self.stuck = False
+        # trays that feed at the second try
+        self.second_try: set[str] = set()
         # what the printer shows from one look to the next: status, sensor of the head
         self.script: list[tuple[int, bool]] = []
         self._show(CC2_STATUS_IDLE)
@@ -83,7 +90,10 @@ class FakePrinter:
         if method in (CC2_CMD_LOAD_TRAY, CC2_CMD_UNLOAD_TRAY):
             tray_id = params["tray_id"]
             self.orders.append((method, tray_id))
-            trouble = self.trouble.get(f"a{tray_id + 1}")
+            name = f"a{tray_id + 1}"
+            trouble = self.trouble.get(name)
+            if name in self.second_try and self.loaded.count(tray_id) > 1:
+                trouble = None
             if method == CC2_CMD_UNLOAD_TRAY:
                 if not self.trouble.get("stays"):
                     self.active = -1
@@ -121,6 +131,22 @@ class FakePrinter:
             self._show(status)
             self.client.printer_data.status.filament_at_toolhead = seen
 
+    def run(self, order: Callable[[], Awaitable[int]]) -> int:
+        """Give an order, and wait for what goes on after it."""
+
+        async def press() -> int:
+            code = await order()
+            await self.client.canvas_tester.finished()
+            return code
+
+        with patch.object(canvas_test.asyncio, "sleep", self._look):
+            return asyncio.run(press())
+
+    @property
+    def result(self) -> tuple[str, dict[str, str]]:
+        data = self.client.printer_data
+        return data.canvas_test_state, data.canvas_test_trays
+
     def test(self) -> tuple[str, dict[str, str]]:
         """Press the button, and wait for the end."""
 
@@ -128,12 +154,11 @@ class FakePrinter:
             await self.client.start_canvas_test()
             with pytest.raises(ElegooCommandRefusedError, match="already"):
                 await self.client.start_canvas_test()
-            await self.client._canvas_test_task
+            await self.client.canvas_tester.finished()
 
         with patch.object(canvas_test.asyncio, "sleep", self._look):
             asyncio.run(press())
-        data = self.client.printer_data
-        return data.canvas_test_state, data.canvas_test_trays
+        return self.result
 
     @property
     def loaded(self) -> list[int]:
@@ -266,7 +291,7 @@ def test_leaving_ends_it() -> None:
     async def leave() -> None:
         await printer.client.start_canvas_test()
         await asyncio.sleep(0.01)
-        task = printer.client._canvas_test_task
+        task = printer.client.canvas_tester._task
         assert printer.client.printer_data.canvas_test_trays["a1"] == "loading"
         await printer.client.disconnect()
         with pytest.raises(asyncio.CancelledError):
@@ -284,3 +309,161 @@ def test_the_button_and_its_sensor() -> None:
     printer.test()
     assert sensor.value_fn(printer.client.printer_data) == "passed"
     assert "passed" in sensor.options
+
+
+def test_a_second_try_is_often_enough() -> None:
+    """As tray A4 of a real printer: given up at first, fed a minute later."""
+    printer = FakePrinter(a2=(1241,), a4="not taken")
+    printer.second_try = {"a2", "a4"}
+    state, trays = printer.test()
+    assert state == "passed"
+    assert trays == {
+        "a1": "ok",
+        "a2": canvas_test.SECOND_TRY,
+        "a3": "ok",
+        "a4": canvas_test.SECOND_TRY,
+    }
+    assert printer.loaded == [0, 1, 1, 2, 3, 3]
+
+
+def test_a_tray_loaded_by_hand_is_seen_through() -> None:
+    printer = FakePrinter(a4="not taken")
+    printer.second_try = {"a4"}
+    assert printer.run(lambda: printer.client.load_tray(3)) == 0
+    assert printer.loaded == [3, 3]
+    # one tray is not a test of the Canvas
+    assert printer.result == ("not_tested", {"a4": canvas_test.SECOND_TRY})
+
+
+def test_a_load_that_fails_does_not_leave_the_nozzle_hot() -> None:
+    printer = FakePrinter(a1="never")
+    printer.client.set_target_nozzle_temp = AsyncMock()
+    assert printer.run(lambda: printer.client.load_tray(0)) == 0
+    assert printer.result[1] == {"a1": "filament_not_fed"}
+    printer.client.set_target_nozzle_temp.assert_awaited_once_with(0)
+
+
+def test_nobody_answers_for_a_load_that_was_refused() -> None:
+    printer = FakePrinter(a1="refused")
+    assert printer.run(lambda: printer.client.load_tray(0)) != 0
+    assert printer.loaded == [0]
+    assert printer.result[1] == {}
+
+
+def test_loading_the_tray_that_failed_puts_the_test_right() -> None:
+    printer = FakePrinter(empty=(3,), a1="never")
+    assert printer.test()[0] == "failed"
+    printer.trouble = {}
+    printer.run(lambda: printer.client.load_tray(0))
+    assert printer.result == (
+        "passed",
+        {"a1": "ok", "a2": "ok", "a3": "ok", "a4": "empty"},
+    )
+
+
+def test_a_print_resumed_at_the_printer_is_left_alone() -> None:
+    """The fault of a print that goes on is not the one of the load before it."""
+    printer = FakePrinter(a1="silent")
+    printer.client.printer_data.status.stage = CC2Stage.PRINTING
+    printer.run(lambda: printer.client.load_tray(0))
+    assert printer.loaded == [0]
+    assert printer.result[1] == {}
+
+
+@pytest.mark.parametrize("order", ["load_tray", "unload_tray"])
+def test_not_during_the_test(order: str) -> None:
+    printer = FakePrinter()
+    printer.client.printer_data.canvas_test_state = "running"
+    with pytest.raises(ElegooCommandRefusedError, match="already"):
+        asyncio.run(getattr(printer.client, order)(0))
+    assert asyncio.run(printer.client.print_start("a.gcode")) == 1009
+    assert printer.orders == []
+
+
+def _started(printer: FakePrinter) -> list[dict]:
+    calls = printer.client._send_command.await_args_list
+    return [call.args[1] for call in calls if call.args[0] == CC2_CMD_START_PRINT]
+
+
+def test_a_print_starts_once_its_trays_fed() -> None:
+    printer = FakePrinter(a2="never")
+    client = printer.client
+    assert (
+        printer.run(
+            lambda: client.print_once_checked(
+                "two.gcode", tool_map={0: 0, 3: 2}, bed_leveling=False
+            )
+        )
+        == 0
+    )
+    # A2 does not feed, and is not needed
+    assert printer.loaded == [0, 2]
+    assert printer.result == ("passed", {"a1": "ok", "a3": "ok"})
+    (sent,) = _started(printer)
+    assert sent["filename"] == "two.gcode"
+    assert sent["config"] == {
+        "slot_map": [
+            {"t": 0, "canvas_id": 0, "tray_id": 0},
+            {"t": 3, "canvas_id": 0, "tray_id": 2},
+        ],
+        "printer_check": False,
+    }
+    assert client.printer_data.canvas_test_file is None
+
+
+def test_a_print_does_not_start_on_a_tray_that_does_not_feed() -> None:
+    printer = FakePrinter(a2="never")
+    client = printer.client
+    client.set_target_nozzle_temp = AsyncMock()
+    printer.run(lambda: client.print_once_checked("one.gcode", tray_id=1))
+    assert printer.result == ("failed", {"a2": "filament_not_fed"})
+    assert _started(printer) == []
+    assert client.printer_data.canvas_test_file == "one.gcode"
+    client.set_target_nozzle_temp.assert_awaited_once_with(0)
+    # a test of the Canvas is not about that file any more
+    printer.trouble = {}
+    printer.test()
+    assert client.printer_data.canvas_test_file is None
+
+
+def test_every_tray_when_the_printer_picks_it() -> None:
+    printer = FakePrinter(empty=(3,))
+    printer.run(lambda: printer.client.print_once_checked("any.gcode"))
+    assert printer.loaded == [0, 1, 2]
+    assert len(_started(printer)) == 1
+
+
+def test_an_empty_tray_stops_it_before_anything_moves() -> None:
+    printer = FakePrinter(empty=(3,))
+    with pytest.raises(ElegooCommandRefusedError, match="no filament in tray A4"):
+        asyncio.run(
+            printer.client.print_once_checked("two.gcode", tool_map={0: 0, 1: 3})
+        )
+    assert printer.orders == []
+    assert printer.client.printer_data.canvas_test_state == "not_tested"
+
+
+@pytest.mark.parametrize("answer", [1009, None])
+def test_a_print_that_the_printer_refuses_after_all(answer: int | None) -> None:
+    """No print, and the file is still there to say which one."""
+    printer = FakePrinter()
+    printer.client.print_start = AsyncMock(
+        return_value=answer,
+        side_effect=None if answer else ElegooPrinterNotConnectedError,
+    )
+    printer.run(lambda: printer.client.print_once_checked("a.gcode", tray_id=0))
+    assert printer.client.printer_data.canvas_test_file == "a.gcode"
+
+
+def test_the_sensor_names_the_file_that_waits() -> None:
+    (sensor,) = PRINTER_STATUS_CC2_CANVAS_TEST
+    entity = Mock()
+    entity.coordinator.data = None
+    assert sensor.extra_attributes(entity) == {}
+    printer = FakePrinter(a2="never")
+    printer.run(lambda: printer.client.print_once_checked("one.gcode", tray_id=1))
+    entity.coordinator.data = printer.client.printer_data
+    assert sensor.extra_attributes(entity) == {
+        "a2": "filament_not_fed",
+        "print_file": "one.gcode",
+    }

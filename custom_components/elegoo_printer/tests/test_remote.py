@@ -14,6 +14,8 @@ from homeassistant.config_entries import ConfigEntryState
 from custom_components.elegoo_printer import definitions, remote
 from custom_components.elegoo_printer.cc2.client import ElegooCC2Client
 from custom_components.elegoo_printer.cc2.diagnosis import CC2Fault
+from custom_components.elegoo_printer.sdcp.models.file_info import PrinterFile
+from custom_components.elegoo_printer.sdcp.models.printer import PrinterData
 
 SCRIPT = (Path(remote.__file__).parent / "frontend" / "remote.js").read_text("utf-8")
 
@@ -28,6 +30,7 @@ NOT_ENTITIES = {
     "no_answer",
     "not_taken",
     "not_tested",
+    "second_try",
     "select_option",
     "set_percentage",
     "set_value",
@@ -40,6 +43,7 @@ NOT_ENTITIES = {
 def _entry(client: object, state: ConfigEntryState = ConfigEntryState.LOADED) -> object:
     return SimpleNamespace(
         entry_id="one",
+        domain="elegoo_printer",
         title="Printer",
         data={"id": "abc"},
         state=state,
@@ -125,10 +129,58 @@ async def test_page_is_added_once_and_taken_away() -> None:
         assert re.search(r"\?v=[0-9a-f]{8}$", panel["module_url"])
         assert panel["sidebar_title"] == "Imprimante 3D"
         hass.http.async_register_static_paths.assert_awaited_once()
-        command.assert_called_once()
+        assert command.call_count == 2
 
         remote.async_hide_remote(hass)
         remove.assert_called_once_with(hass, remote.PAGE)
+
+
+def _ask_about(entry: object, filename: str) -> MagicMock:
+    hass, connection = MagicMock(), MagicMock()
+    hass.config_entries.async_get_entry.return_value = entry
+    remote._ws_file(
+        hass, connection, {"id": 7, "entry_id": "one", "filename": filename}
+    )
+    return connection
+
+
+def test_page_learns_what_a_file_is_made_of() -> None:
+    """The colours of a file are what its trays are chosen by."""
+    client = MagicMock(spec=ElegooCC2Client)
+    client.printer_data = PrinterData()
+    client.printer_data.file_list = {
+        "two.gcode": PrinterFile(
+            {
+                "filename": "two.gcode",
+                "layer": 12,
+                "print_time": 3600,
+                "total_filament_used": 8.5,
+                "color_map": [
+                    {"t": 0, "color": "#000000", "name": "PLA"},
+                    {"t": 3, "color": "#FFFFFF", "name": "PETG"},
+                    {"t": True, "color": "#123456"},
+                    "?",
+                ],
+            }
+        )
+    }
+    entry = _entry(client)
+
+    _ask_about(entry, "two.gcode").send_result.assert_called_once_with(
+        7,
+        {
+            "filaments": [
+                {"t": 0, "color": "#000000", "name": "PLA"},
+                {"t": 3, "color": "#FFFFFF", "name": "PETG"},
+            ],
+            "grams": 8.5,
+            "seconds": 3600,
+            "layers": 12,
+        },
+    )
+    for unknown in (_ask_about(entry, "x"), _ask_about(None, "two.gcode")):
+        unknown.send_result.assert_not_called()
+        assert unknown.send_error.call_args.args[1] == "not_found"
 
 
 def test_page_only_uses_entities_that_exist() -> None:

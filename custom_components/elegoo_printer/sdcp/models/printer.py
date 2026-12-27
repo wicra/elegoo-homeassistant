@@ -579,6 +579,10 @@ class PrinterData:
         # The test of the Canvas, and what became of each tray in it (CC2)
         self.canvas_test_state: str = "not_tested"
         self.canvas_test_trays: dict[str, str] = {}
+        # The file that waits for the trays it needs to be tested (CC2)
+        self.canvas_test_file: str | None = None
+        # What the printer last reported as wrong, also once it is over (CC2)
+        self.last_fault: dict[str, Any] | None = None
         # total_bytes, free_bytes and used_bytes of the printer's storage (CC2)
         self.storage: dict[str, int] = {}
 

@@ -33,6 +33,14 @@ const TEXTS = {
     testAsk:
       "Load each tray in turn? It takes a few minutes and purges a little filament.",
     notTaken: "Reaches the head, but is not taken in",
+    secondTry: "Works at the second try",
+    checking: "The trays are tried first, then it starts:",
+    notStarted: "Not started: a tray it needs does not feed",
+    notStartedNow: "Look at the filament of that tray, load it again, then start the print again.",
+    justNow: "It happened just now.",
+    ago: (time) => `It happened ${time} ago.`,
+    gone: "It is over now.",
+    understood: "OK",
     testing: "Testing",
     waiting: "Waiting",
     notTested: "Not tested",
@@ -67,6 +75,7 @@ const TEXTS = {
     tray: "Filament",
     automatic: "The printer decides",
     level: "Measure the plate first",
+    check: "Try the trays first (about 1 min each)",
     remove: "Delete",
     removeAsk: "Delete this file from the printer?",
     history: "Last prints",
@@ -122,6 +131,14 @@ const TEXTS = {
     testAsk:
       "Charger chaque bac l'un après l'autre ? Cela prend quelques minutes et purge un peu de filament.",
     notTaken: "Arrive à la tête, mais n'est pas pris",
+    secondTry: "Fonctionne au 2ᵉ essai",
+    checking: "Les bacs sont essayés d'abord, puis elle démarre :",
+    notStarted: "Pas lancée : un bac dont elle a besoin ne se charge pas",
+    notStartedNow: "Regarde le filament de ce bac, recharge-le, puis relance l'impression.",
+    justNow: "C'est arrivé à l'instant.",
+    ago: (time) => `C'est arrivé il y a ${time}.`,
+    gone: "C'est passé depuis.",
+    understood: "OK",
     testing: "En test",
     waiting: "En attente",
     notTested: "Pas testé",
@@ -156,6 +173,7 @@ const TEXTS = {
     tray: "Filament",
     automatic: "Au choix de l'imprimante",
     level: "Mesurer le plateau avant",
+    check: "Essayer les bacs avant (environ 1 min chacun)",
     remove: "Supprimer",
     removeAsk: "Supprimer ce fichier de l'imprimante ?",
     history: "Dernières impressions",
@@ -188,6 +206,8 @@ const TEXTS = {
       [/would hit it/, "La buse toucherait le plateau."],
       [/must be at rest or paused/, "Il faut que l'imprimante soit au repos ou en pause."],
       [/must be at rest/, "Il faut que l'imprimante soit au repos."],
+      [/being tested already/, "Le Canvas est déjà en cours de test."],
+      [/no filament in tray A(\d)/, "Il n'y a pas de filament dans ce bac."],
       [/still has/, "L'imprimante a gardé ce fichier."],
       [/is being printed/, "Ce fichier est en cours d'impression."],
       [/is not on the printer/, "Ce fichier n'est plus sur l'imprimante."],
@@ -241,6 +261,9 @@ const STYLE = `
   .view button { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.55); color: #fff; }
   #alert { border-color: var(--error-color); border-left-width: 5px; }
   #alert h2 { color: var(--error-color); justify-content: flex-start; margin-bottom: 4px; }
+  #alert.over { border-color: var(--warning-color, #ffa600); }
+  #alert.over h2 { color: inherit; }
+  #alert * + h2 { margin-top: 14px; }
   .stage { font-size: 20px; font-weight: 500; }
   .percent { font-size: 30px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .bar { height: 8px; border-radius: 4px; background: var(--secondary-background-color); overflow: hidden; margin: 8px 0; }
@@ -277,6 +300,30 @@ const STYLE = `
 const escape = (text) =>
   String(text ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const MISSING = new Set([undefined, "unknown", "unavailable"]);
+// A fault that is over is shown this long, unless it was read
+const LATELY_MINUTES = 30;
+
+const remembered = (what) => {
+  try {
+    return localStorage.getItem(`elegoo-remote-${what}`) === "yes";
+  } catch {
+    return false; // private browsing
+  }
+};
+const remember = (what, yes) => {
+  try {
+    localStorage.setItem(`elegoo-remote-${what}`, yes ? "yes" : "no");
+  } catch {
+    /* private browsing: not remembered */
+  }
+};
+
+const rgb = (color) => /^#[0-9a-f]{6}/i.test(color ?? "") && [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+/** How far apart two colours look, from 0; what is unknown is far from all. */
+const apart = (one, other) => {
+  const [a, b] = [rgb(one), rgb(other)];
+  return a && b ? Math.hypot(...a.map((value, i) => value - b[i])) : 1000;
+};
 
 class ElegooRemote extends HTMLElement {
   constructor() {
@@ -285,12 +332,8 @@ class ElegooRemote extends HTMLElement {
     this._printers = null;
     this._shown = {};
     this._step = 10;
-    this._level = false;
-    try {
-      this._level = localStorage.getItem("elegoo-remote-level") === "yes";
-    } catch {
-      /* private browsing: not remembered */
-    }
+    this._level = remembered("level");
+    this._check = remembered("check");
   }
 
   // --- What Home Assistant hands over ---
@@ -462,15 +505,33 @@ class ElegooRemote extends HTMLElement {
 
   _alert(t) {
     const fault = this._value("fault");
-    const trouble = !!fault && fault !== "none";
-    this.shadowRoot.getElementById("alert").hidden = !trouble;
-    if (!trouble) return;
-    const codes = this._state("fault").attributes.codes ?? [];
-    this._put(
-      "alert",
-      `<h2><ha-icon icon="mdi:alert"></ha-icon>${escape(this._words("fault"))} <small>${escape(codes.join(", "))}</small></h2>
-       <div>${escape(t.whatNow[fault] ?? "")}</div>`,
-    );
+    const told = [];
+    const tell = (title, codes, advice, more = "") =>
+      told.push(`<h2><ha-icon icon="mdi:alert"></ha-icon>${escape(title)} <small>${escape(codes.join(", "))}</small></h2><div>${escape(advice)}</div>${more}`);
+    const { codes = [], last_fault, last_codes = [], last_time } = this._state("fault")?.attributes ?? {};
+    const waiting = this._state("canvas_test");
+    if (fault && fault !== "none") tell(this._words("fault"), codes, t.whatNow[fault] ?? "");
+    else if (last_fault && this._read !== last_time) {
+      const minutes = (Date.now() - Date.parse(last_time)) / 60000;
+      if (minutes < LATELY_MINUTES)
+        tell(
+          this._fault(last_fault),
+          last_codes,
+          `${minutes < 1 ? t.justNow : t.ago(this._minutes(minutes))} ${t.gone}`,
+          `<div class="row">${this._button("read", t.understood, { data: last_time })}</div>`,
+        );
+    }
+    if (waiting?.state === "failed" && waiting.attributes.print_file)
+      tell(waiting.attributes.print_file.replace(/\.gcode$/, ""), [], `${t.notStarted}. ${t.notStartedNow}`);
+    const box = this.shadowRoot.getElementById("alert");
+    box.hidden = !told.length;
+    box.classList.toggle("over", !fault || fault === "none");
+    this._put("alert", told.join(""));
+  }
+
+  /** A fault in the words of the integration. */
+  _fault(fault) {
+    return this._hass.localize(`component.elegoo_printer.entity.sensor.fault.state.${fault}`) || fault;
   }
 
   _camera(t) {
@@ -512,6 +573,7 @@ class ElegooRemote extends HTMLElement {
     const left = this._value("ticks_remaining");
     const layer = this._value("current_layer");
     const layers = this._value("total_layers");
+    const test = this._state("canvas_test");
     const progress = running
       ? `<div class="cut gap">${escape(file)}</div>
          <div class="row"><span class="percent">${this._number(percent)} %</span><span class="grow quiet">${
@@ -523,7 +585,9 @@ class ElegooRemote extends HTMLElement {
              ? this._button("press", t.resume, { icon: "play", kind: "main", data: "resume_print" })
              : this._button("press", t.pause, { icon: "pause", data: "pause_print", can: this._can("pause_print") })
          }${this._button("press", t.stop, { icon: "stop", data: "stop_print", can: this._can("stop_print") })}</div>`
-      : `<div class="quiet gap">${escape(t.nothing)}</div>`;
+      : test?.state === "running" && test.attributes.print_file
+        ? `<div class="gap">${escape(t.checking)}</div><div class="cut">${escape(test.attributes.print_file)}</div>`
+        : `<div class="quiet gap">${escape(t.nothing)}</div>`;
     this._put("print", `<h2>${escape(t.print)}</h2><div class="stage">${escape(this._words("stage"))}</div>${progress}`);
   }
 
@@ -544,7 +608,8 @@ class ElegooRemote extends HTMLElement {
     }
     const active = Number(this._value("active_tray_id") ?? -1);
     const test = this._state("canvas_test");
-    const results = test?.state === "not_tested" ? {} : (test?.attributes ?? {});
+    // Also after a tray was loaded by hand
+    const results = test?.attributes ?? {};
     // The tray at the head can be loaded again: that is what a jam asks for.
     const trays = [1, 2, 3, 4].map((n) => {
       const name = this._value(`a${n}_name`);
@@ -572,9 +637,9 @@ class ElegooRemote extends HTMLElement {
   }
 
   _result(result, t) {
-    const own = { ok: t.ok, waiting: t.waiting, loading: t.testing, not_tested: t.notTested, no_answer: t.noAnswer, not_taken: t.notTaken };
-    const words = own[result] ?? (this._hass.localize(`component.elegoo_printer.entity.sensor.fault.state.${result}`) || result);
-    const kind = result === "ok" ? "good" : result in own && !["no_answer", "not_taken"].includes(result) ? "" : "bad";
+    const own = { ok: t.ok, waiting: t.waiting, loading: t.testing, not_tested: t.notTested, no_answer: t.noAnswer, not_taken: t.notTaken, second_try: t.secondTry };
+    const words = own[result] ?? this._fault(result);
+    const kind = result === "ok" || result === "second_try" ? "good" : result in own && !["no_answer", "not_taken"].includes(result) ? "" : "bad";
     return `<span class="${kind}">${escape(words)}</span>`;
   }
 
@@ -804,6 +869,10 @@ class ElegooRemote extends HTMLElement {
       case "film":
         if (await this._ask(t.makeAsk, t.makeVideo)) if (await wait(this._order("make_timelapse", { task_id: what }))) this._say(t.videoSoon);
         return;
+      case "read":
+        this._read = what;
+        this._draw();
+        return;
       case "watch":
         await this._watch(what);
         return;
@@ -831,24 +900,48 @@ class ElegooRemote extends HTMLElement {
     this._draw();
   }
 
+  /** What a file is made of; nothing when the printer did not say. */
+  async _about(file) {
+    try {
+      return await this._hass.callWS({ type: "elegoo_printer/file", entry_id: this._entry, filename: file });
+    } catch {
+      return { filaments: [] };
+    }
+  }
+
+  /** The tray whose filament looks the most like the one a file was sliced for. */
+  _alike({ t: tool, color }) {
+    const trays = [1, 2, 3, 4].filter((n) => this._value(`a${n}_name`));
+    const far = (n) => apart(color, this._value(`a${n}_color`)) + (n === tool + 1 ? 0 : 1);
+    return trays.sort((one, other) => far(one) - far(other))[0];
+  }
+
   async _start(file) {
     const t = this._t;
-    const trays = this._id("load_tray_a1") ? (this._state("print_tray")?.attributes ?? {}) : {};
-    const options = (trays.options ?? [])
-      .map((option, index) => `<option value="${index - 1}">${escape(index ? `${option} · ${this._value(`a${index}_name`) ?? t.empty}` : t.automatic)}</option>`)
-      .join("");
-    const more = `${options ? `<label class="row"><span class="grow">${escape(t.tray)}</span><select class="field" id="tray">${options}</select></label>` : ""}
-      <label class="check"><input type="checkbox" id="level"${this._level ? " checked" : ""}>${escape(t.level)}</label>`;
+    const canvas = !!this._id("load_tray_a1");
+    const { filaments } = canvas ? await this._about(file) : { filaments: [] };
+    const several = filaments.length > 1;
+    const choice = (tool, alike) =>
+      `<select class="field" data-tool="${tool}">${several ? "" : `<option value="-1">${escape(t.automatic)}</option>`}${[1, 2, 3, 4]
+        .map((n) => `<option value="${n - 1}"${n === alike ? " selected" : ""}>A${n} · ${escape(this._value(`a${n}_name`) ?? t.empty)}</option>`)
+        .join("")}</select>`;
+    const spool = (color) => `<span class="spool" style="--spool:${rgb(color) ? escape(color.slice(0, 7)) : "transparent"}"></span>`;
+    const trays = !canvas
+      ? ""
+      : filaments.length
+        ? filaments.map((one) => `<label class="tray">${spool(one.color)}<span class="grow cut">${escape(one.name || t.tray)}</span>${choice(one.t, this._alike(one))}</label>`).join("")
+        : `<label class="row"><span class="grow">${escape(t.tray)}</span>${choice(0)}</label>`;
+    const tick = (id, words, yes) => `<label class="check"><input type="checkbox" id="${id}"${yes ? " checked" : ""}>${escape(words)}</label>`;
+    const more = `${trays}${tick("level", t.level, this._level)}${canvas ? tick("check", t.check, this._check) : ""}`;
     if (!(await this._ask(`${file.replace(/\.gcode$/, "")} — ${t.printAsk}`, t.printIt, { more }))) return;
     const dialog = this.shadowRoot.querySelector("dialog");
     this._level = dialog.querySelector("#level").checked;
-    try {
-      localStorage.setItem("elegoo-remote-level", this._level ? "yes" : "no");
-    } catch {
-      /* private browsing: not remembered */
-    }
-    const tray = Number(dialog.querySelector("#tray")?.value ?? -1);
-    if (await this._order("start_print", { filename: file, bed_leveling: this._level, ...(tray >= 0 ? { tray } : {}) })) this._say(t.sent);
+    this._check = !!dialog.querySelector("#check")?.checked;
+    remember("level", this._level);
+    if (canvas) remember("check", this._check);
+    const chosen = [...dialog.querySelectorAll("[data-tool]")].map((field) => ({ t: Number(field.dataset.tool), tray: Number(field.value) }));
+    const from = several ? { tool_map: chosen } : chosen[0]?.tray >= 0 ? { tray: chosen[0].tray } : {};
+    if (await this._order("start_print", { filename: file, bed_leveling: this._level, ...(this._check ? { check_trays: true } : {}), ...from })) this._say(t.sent);
   }
 
   async _watch(task) {

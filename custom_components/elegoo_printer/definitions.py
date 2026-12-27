@@ -1465,7 +1465,8 @@ PRINTER_STATUS_CC2: tuple[ElegooPrinterSensorEntityDescription, ...] = (
         options=[fault.value for fault in CC2Fault],
         value_fn=_get_fault,
         extra_attributes=lambda entity: {
-            "codes": entity.coordinator.data.status.fault_codes or []
+            "codes": entity.coordinator.data.status.fault_codes or [],
+            **(entity.coordinator.data.last_fault or {}),
         },
     ),
     ElegooPrinterSensorEntityDescription(
@@ -1479,6 +1480,16 @@ PRINTER_STATUS_CC2: tuple[ElegooPrinterSensorEntityDescription, ...] = (
     ),
 )
 
+
+def _get_canvas_test_attributes(entity: Any) -> dict:
+    """Return what became of each tray, and the file that waits for them."""
+    data = entity.coordinator.data
+    if not data:
+        return {}
+    waiting = data.canvas_test_file
+    return {**data.canvas_test_trays, **({"print_file": waiting} if waiting else {})}
+
+
 PRINTER_STATUS_CC2_CANVAS_TEST: tuple[ElegooPrinterSensorEntityDescription, ...] = (
     ElegooPrinterSensorEntityDescription(
         key="canvas_test",
@@ -1489,9 +1500,7 @@ PRINTER_STATUS_CC2_CANVAS_TEST: tuple[ElegooPrinterSensorEntityDescription, ...]
         options=[state.value for state in CanvasTest],
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda printer_data: printer_data.canvas_test_state,
-        extra_attributes=lambda entity: dict(
-            entity.coordinator.data.canvas_test_trays if entity.coordinator.data else {}
-        ),
+        extra_attributes=_get_canvas_test_attributes,
     ),
 )
 

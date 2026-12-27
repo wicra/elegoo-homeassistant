@@ -18,6 +18,7 @@ import secrets
 import time
 from collections import deque
 from copy import deepcopy
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import aiomqtt
@@ -84,6 +85,7 @@ from .const import (
     CC2_CMD_UNLOAD_TRAY,
     CC2_COMMAND_TIMEOUT,
     CC2_DISCONNECT_DELAY,
+    CC2_ERROR_PRINTER_BUSY,
     CC2_EVENT_ATTRIBUTES,
     CC2_EVENT_STATUS,
     CC2_HEARTBEAT_INTERVAL,
@@ -110,6 +112,7 @@ from .const import (
     CC2_TOPIC_PREFIX,
     LOGGER,
 )
+from .diagnosis import fault_of
 from .filaments import CANVAS_FILAMENTS
 from .history import CC2PrintTask, CC2Timelapse, read_print_tasks, read_storage
 from .models import CC2StatusMapper
@@ -772,7 +775,6 @@ class ElegooCC2Client:
         self._heartbeat_task: asyncio.Task | None = None
         self._background_tasks: set[asyncio.Task] = set()
         self.canvas_tester = CanvasTester(self)
-        self._canvas_test_task: asyncio.Task | None = None
 
         # Request/response tracking
         self._response_events: dict[int, asyncio.Event] = {}
@@ -1201,9 +1203,7 @@ class ElegooCC2Client:
                 await self._heartbeat_task
             self._heartbeat_task = None
 
-        if self._canvas_test_task is not None:
-            self._canvas_test_task.cancel()
-            self._canvas_test_task = None
+        self.canvas_tester.leave()
 
         # Stop a G-code download in progress: it can stream a large file for
         # minutes, and a reload starts a new client that downloads it again.
@@ -1683,6 +1683,20 @@ class ElegooCC2Client:
             return self._cached_status
         return self._cached_status | self._integration_data
 
+    def _note_fault(self, codes: list[int]) -> None:
+        """
+        Remember a fault once it is over.
+
+        A tray that does not feed is reported for two seconds only when the
+        printer is at rest, too short for anyone to see it.
+        """
+        if codes and codes != self.printer_data.status.fault_codes:
+            self.printer_data.last_fault = {
+                "last_fault": fault_of(codes).value,
+                "last_codes": codes,
+                "last_time": datetime.now(tz=UTC).isoformat(timespec="seconds"),
+            }
+
     def _update_printer_status(self) -> None:
         """
         Update printer_data.status from cached status.
@@ -1703,6 +1717,7 @@ class ElegooCC2Client:
             new_print_status = mapped_status.print_info.status
             if new_print_status != previous_print_status:
                 self._print_status_transition_queue.append(deepcopy(mapped_status))
+            self._note_fault(mapped_status.fault_codes or [])
             self.printer_data.status = mapped_status
             self.logger.debug(
                 "Updated printer status: %s",
@@ -2781,6 +2796,7 @@ class ElegooCC2Client:
 
     async def print_stop(self) -> None:
         """Stop the current print."""
+        self.canvas_tester.leave()
         await self._send_command(CC2_CMD_STOP_PRINT)
 
     async def print_resume(self) -> None:
@@ -2795,6 +2811,7 @@ class ElegooCC2Client:
         CC2_COMMAND_TIMEOUT (10 s) and raise ElegooPrinterTimeoutError,
         even though the command was accepted and the print is resuming.
         """
+        self.canvas_tester.leave()
         await self._send_command(CC2_CMD_RESUME_PRINT, wait_for_response=False)
 
     @property
@@ -2903,6 +2920,9 @@ class ElegooCC2Client:
         if tool_map and tray_id is not None:
             msg = "tray_id and tool_map are mutually exclusive"
             raise ValueError(msg)
+        if self.canvas_tester.state is CanvasTest.RUNNING:
+            return CC2_ERROR_PRINTER_BUSY
+        self.canvas_tester.leave()
         slot_map: list[dict[str, int]] = []
         if tool_map:
             slot_map = [
@@ -2928,7 +2948,9 @@ class ElegooCC2Client:
         if not isinstance(result, dict) or "error_code" not in result:
             msg = "No acknowledgement from the printer for start print"
             raise ElegooPrinterConnectionError(msg)
-        return int(result["error_code"])
+        if (code := int(result["error_code"])) == 0:
+            self.printer_data.canvas_test_file = None
+        return code
 
     async def delete_file(
         self,
@@ -3115,17 +3137,22 @@ class ElegooCC2Client:
         return tray_id if tray_id >= 0 else None
 
     async def load_tray(self, tray_id: int) -> int:
-        """Feed a tray's filament to the head; see ``_move_filament``."""
-        tray = self.tray(tray_id)
-        if tray is None or tray.status == 0:
-            # Asked for a tray it does not have, the printer acknowledges and
-            # acts on tray 0, so the question must not reach it.
-            msg = f"There is no filament in tray A{tray_id + 1}"
-            raise ElegooCommandRefusedError(msg)
-        return await self._move_filament(CC2_CMD_LOAD_TRAY, tray_id)
+        """Feed a tray's filament to the head, and see it through."""
+        return await self.canvas_tester.load(tray_id)
 
     async def unload_tray(self, tray_id: int | None = None) -> int:
         """Pull a tray's filament back from the head, by default the active one."""
+        self.canvas_tester.require_free()
+        self.canvas_tester.leave()
+        return await self.pull_tray(tray_id)
+
+    async def feed_tray(self, tray_id: int) -> int:
+        """Send the order to load a tray, and no more; see ``_move_filament``."""
+        self._require_filament(tray_id)
+        return await self._move_filament(CC2_CMD_LOAD_TRAY, tray_id)
+
+    async def pull_tray(self, tray_id: int | None = None) -> int:
+        """Send the order to unload a tray, and no more; see ``_move_filament``."""
         if tray_id is None:
             tray_id = self.active_tray_id
         if tray_id is None or self.tray(tray_id) is None:
@@ -3133,15 +3160,64 @@ class ElegooCC2Client:
             raise ElegooCommandRefusedError(msg)
         return await self._move_filament(CC2_CMD_UNLOAD_TRAY, tray_id)
 
+    def _require_filament(self, tray_id: int) -> None:
+        tray = self.tray(tray_id)
+        if tray is None or tray.status == 0:
+            # Asked for a tray it does not have, the printer acknowledges and
+            # acts on tray 0, so the question must not reach it.
+            msg = f"There is no filament in tray A{tray_id + 1}"
+            raise ElegooCommandRefusedError(msg)
+
     async def start_canvas_test(self) -> int:
         """Try every tray, in the background: it takes minutes."""
-        if self.canvas_tester.state is CanvasTest.RUNNING:
-            msg = "The Canvas is being tested already"
-            raise ElegooCommandRefusedError(msg)
+        self.canvas_tester.require_free()
         self._require_idle()
-        # Set here, so that a second press finds it running
-        self.canvas_tester.state = CanvasTest.RUNNING
-        self._canvas_test_task = asyncio.create_task(self.canvas_tester.run())
+        self.canvas_tester.start()
+        return 0
+
+    async def print_once_checked(
+        self,
+        filename: str,
+        *,
+        tray_id: int | None = None,
+        bed_leveling: bool = True,
+        tool_map: dict[int, int] | None = None,
+    ) -> int:
+        """
+        Try the trays a print needs, and start it only if all of them feed.
+
+        With neither ``tray_id`` nor ``tool_map`` the printer picks the tray, so
+        every tray that has filament is tried. The test runs in the background,
+        and ``canvas_test_file`` holds the name of the file until it is printing.
+        """
+        trays = set(tool_map.values()) if tool_map else None
+        if tray_id is not None:
+            trays = {tray_id}
+        self.canvas_tester.require_free()
+        self._require_idle()
+        for tray in trays or ():
+            self._require_filament(tray)
+
+        async def begin() -> None:
+            try:
+                code = await self.print_start(
+                    filename,
+                    tray_id=tray_id,
+                    bed_leveling=bed_leveling,
+                    tool_map=tool_map,
+                )
+            except PRINT_TRANSPORT_ERRORS as err:
+                self.logger.warning("Trays checked, but no print: %r", err)
+                return
+            if code != 0:
+                self.logger.warning(
+                    "Trays checked, but the printer refused to start %s: error_code %s",
+                    filename,
+                    code,
+                )
+
+        self.canvas_tester.start(trays, begin)
+        self.printer_data.canvas_test_file = filename
         return 0
 
     async def load_filament(self) -> int:

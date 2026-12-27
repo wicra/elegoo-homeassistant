@@ -62,6 +62,7 @@ from custom_components.elegoo_printer.cc2.const import (
 from custom_components.elegoo_printer.cc2.upload import UploadFile
 from custom_components.elegoo_printer.const import DOMAIN
 from custom_components.elegoo_printer.sdcp.exceptions import (
+    ElegooCommandRefusedError,
     ElegooPrinterConnectionError,
     ElegooPrinterNotConnectedError,
     ElegooPrinterTimeoutError,
@@ -540,6 +541,33 @@ class TestStartPrintService:
             client.print_start.assert_awaited_once_with(
                 "benchy.gcode", tray_id=None, bed_leveling=True, tool_map={0: 0, 2: 3}
             )
+
+        asyncio.run(_run())
+
+    def test_start_print_after_trying_the_trays(self) -> None:
+        async def _run() -> None:
+            client = _cc2_client()
+            client.print_once_checked = AsyncMock(return_value=0)
+            entry = _make_cc2_entry(client=client, state=ConfigEntryState.LOADED)
+            hass = _make_hass_with_entry(entry=entry)
+            call = _start_call(tray=1, check_trays=True)
+
+            result = await _async_start_print(hass, call)
+
+            assert result["success"] is True
+            assert "once the trays" in result["message"]
+            client.print_start.assert_not_awaited()
+            client.print_once_checked.assert_awaited_once_with(
+                "benchy.gcode", tray_id=1, bed_leveling=True
+            )
+            # someone waits to see how the trays do
+            entry.runtime_data.coordinator.async_watch.assert_called_once()
+
+            client.print_once_checked.side_effect = ElegooCommandRefusedError("Empty")
+            assert await _async_start_print(hass, call) == {
+                "success": False,
+                "error": "Empty",
+            }
 
         asyncio.run(_run())
 
