@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "Εκφόρτωση νήματος"
+      },
+      "home_all": {
+        "name": "Αρχή όλων των αξόνων"
+      },
+      "home_axis": {
+        "name": "Αρχή {axis}"
+      },
+      "level_bed": {
+        "name": "Οριζοντίωση πλατφόρμας"
+      },
+      "calibrate_vibration": {
+        "name": "Βαθμονόμηση κραδασμών"
+      },
+      "calibrate_heating": {
+        "name": "Βαθμονόμηση θέρμανσης"
+      },
+      "self_check": {
+        "name": "Αυτοέλεγχος"
+      },
+      "emergency_stop": {
+        "name": "Διακοπή έκτακτης ανάγκης"
+      },
+      "load_filament": {
+        "name": "Φόρτωση νήματος"
       }
     },
     "binary_sensor": {

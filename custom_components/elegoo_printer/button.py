@@ -11,7 +11,9 @@ from custom_components.elegoo_printer.data import ElegooPrinterConfigEntry
 from custom_components.elegoo_printer.definitions import (
     PRINTER_FDM_BUTTONS,
     PRINTER_FDM_BUTTONS_CC2_CANVAS,
+    PRINTER_FDM_BUTTONS_CC2_CONTROL,
     PRINTER_FDM_BUTTONS_CC2_ONLY,
+    PRINTER_FDM_BUTTONS_CC2_SPOOL,
     PRINTER_FDM_BUTTONS_V3_ONLY,
     PRINTER_JUPITER2_BUTTONS,
     ElegooPrinterButtonEntityDescription,
@@ -65,10 +67,15 @@ async def async_setup_entry(
             )
 
     if printer.protocol_version == ProtocolVersion.CC2:
-        descriptions = PRINTER_FDM_BUTTONS_CC2_ONLY
-        if printer.has_canvas:
-            descriptions += PRINTER_FDM_BUTTONS_CC2_CANVAS
-        for description in descriptions:
+        for description in (
+            *PRINTER_FDM_BUTTONS_CC2_ONLY,
+            *PRINTER_FDM_BUTTONS_CC2_CONTROL,
+            *(
+                PRINTER_FDM_BUTTONS_CC2_CANVAS
+                if printer.has_canvas
+                else PRINTER_FDM_BUTTONS_CC2_SPOOL
+            ),
+        ):
             async_add_entities(
                 [ElegooSimpleButton(coordinator, description)], update_before_add=True
             )

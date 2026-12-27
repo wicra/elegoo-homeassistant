@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "Descargar filamento"
+      },
+      "home_all": {
+        "name": "Origen de todos los ejes"
+      },
+      "home_axis": {
+        "name": "Origen {axis}"
+      },
+      "level_bed": {
+        "name": "Nivelar la cama"
+      },
+      "calibrate_vibration": {
+        "name": "Calibrar vibración"
+      },
+      "calibrate_heating": {
+        "name": "Calibrar calentamiento"
+      },
+      "self_check": {
+        "name": "Autocomprobación"
+      },
+      "emergency_stop": {
+        "name": "Parada de emergencia"
+      },
+      "load_filament": {
+        "name": "Cargar filamento"
       }
     },
     "binary_sensor": {

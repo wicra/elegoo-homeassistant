@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "卸載線材"
+      },
+      "home_all": {
+        "name": "全部軸歸零"
+      },
+      "home_axis": {
+        "name": "{axis} 歸零"
+      },
+      "level_bed": {
+        "name": "熱床調平"
+      },
+      "calibrate_vibration": {
+        "name": "振動校正"
+      },
+      "calibrate_heating": {
+        "name": "加熱校正"
+      },
+      "self_check": {
+        "name": "自檢"
+      },
+      "emergency_stop": {
+        "name": "緊急停止"
+      },
+      "load_filament": {
+        "name": "載入線材"
       }
     },
     "binary_sensor": {

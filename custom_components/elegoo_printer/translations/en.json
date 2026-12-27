@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "Unload filament"
+      },
+      "home_all": {
+        "name": "Home all"
+      },
+      "home_axis": {
+        "name": "Home {axis}"
+      },
+      "level_bed": {
+        "name": "Level bed"
+      },
+      "calibrate_vibration": {
+        "name": "Calibrate vibration"
+      },
+      "calibrate_heating": {
+        "name": "Calibrate heating"
+      },
+      "self_check": {
+        "name": "Self-check"
+      },
+      "emergency_stop": {
+        "name": "Emergency stop"
+      },
+      "load_filament": {
+        "name": "Load filament"
       }
     },
     "binary_sensor": {

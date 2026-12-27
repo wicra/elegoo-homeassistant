@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "Descarregar filamento"
+      },
+      "home_all": {
+        "name": "Origem de todos os eixos"
+      },
+      "home_axis": {
+        "name": "Origem {axis}"
+      },
+      "level_bed": {
+        "name": "Nivelar a mesa"
+      },
+      "calibrate_vibration": {
+        "name": "Calibrar vibração"
+      },
+      "calibrate_heating": {
+        "name": "Calibrar aquecimento"
+      },
+      "self_check": {
+        "name": "Autoteste"
+      },
+      "emergency_stop": {
+        "name": "Parada de emergência"
+      },
+      "load_filament": {
+        "name": "Carregar filamento"
       }
     },
     "binary_sensor": {

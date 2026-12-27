@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "นำเส้นพลาสติกออก"
+      },
+      "home_all": {
+        "name": "กลับจุดเริ่มต้นทุกแกน"
+      },
+      "home_axis": {
+        "name": "กลับจุดเริ่มต้น {axis}"
+      },
+      "level_bed": {
+        "name": "ปรับระดับฐาน"
+      },
+      "calibrate_vibration": {
+        "name": "ปรับเทียบการสั่น"
+      },
+      "calibrate_heating": {
+        "name": "ปรับเทียบความร้อน"
+      },
+      "self_check": {
+        "name": "ตรวจสอบตัวเอง"
+      },
+      "emergency_stop": {
+        "name": "หยุดฉุกเฉิน"
+      },
+      "load_filament": {
+        "name": "โหลดเส้นพลาสติก"
       }
     },
     "binary_sensor": {

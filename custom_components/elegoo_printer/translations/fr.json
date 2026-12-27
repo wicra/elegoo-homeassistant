@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "Retirer le filament"
+      },
+      "home_all": {
+        "name": "Origine de tous les axes"
+      },
+      "home_axis": {
+        "name": "Origine {axis}"
+      },
+      "level_bed": {
+        "name": "Mesurer le plateau"
+      },
+      "calibrate_vibration": {
+        "name": "Mesurer les vibrations"
+      },
+      "calibrate_heating": {
+        "name": "Régler le chauffage"
+      },
+      "self_check": {
+        "name": "Contrôle complet"
+      },
+      "emergency_stop": {
+        "name": "Arrêt d'urgence"
+      },
+      "load_filament": {
+        "name": "Charger le filament"
       }
     },
     "binary_sensor": {

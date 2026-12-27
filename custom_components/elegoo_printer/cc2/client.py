@@ -49,17 +49,25 @@ from custom_components.elegoo_printer.sdcp.models.video import ElegooVideo
 
 from . import upload as _upload
 from .const import (
+    CC2_CMD_CALIBRATE_HEATING,
+    CC2_CMD_CALIBRATE_VIBRATION,
     CC2_CMD_DELETE_FILE,
+    CC2_CMD_EMERGENCY_STOP,
     CC2_CMD_GET_ATTRIBUTES,
     CC2_CMD_GET_CANVAS_STATUS,
     CC2_CMD_GET_FILE_DETAIL,
     CC2_CMD_GET_FILE_LIST,
     CC2_CMD_GET_FILE_THUMBNAIL,
     CC2_CMD_GET_STATUS,
+    CC2_CMD_HOME_AXES,
+    CC2_CMD_LEVEL_BED,
+    CC2_CMD_LOAD_FILAMENT,
     CC2_CMD_LOAD_TRAY,
+    CC2_CMD_MOVE_AXES,
     CC2_CMD_PAUSE_PRINT,
     CC2_CMD_PRINT_TASK_LIST,
     CC2_CMD_RESUME_PRINT,
+    CC2_CMD_SELF_CHECK,
     CC2_CMD_SET_AUTO_REFILL,
     CC2_CMD_SET_FAN_SPEED,
     CC2_CMD_SET_LIGHT,
@@ -69,6 +77,7 @@ from .const import (
     CC2_CMD_SET_VIDEO_STREAM,
     CC2_CMD_START_PRINT,
     CC2_CMD_STOP_PRINT,
+    CC2_CMD_UNLOAD_FILAMENT,
     CC2_CMD_UNLOAD_TRAY,
     CC2_COMMAND_TIMEOUT,
     CC2_DISCONNECT_DELAY,
@@ -3113,28 +3122,126 @@ class ElegooCC2Client:
             raise ElegooCommandRefusedError(msg)
         return await self._move_filament(CC2_CMD_UNLOAD_TRAY, tray_id)
 
-    async def _move_filament(self, method: int, tray_id: int) -> int:
-        """
-        Send 2001 or 2002 and return the printer's error_code, 0 when it took it.
+    async def load_filament(self) -> int:
+        """Feed the filament of a spool that is not in a Canvas."""
+        return await self._move_filament(CC2_CMD_LOAD_FILAMENT)
 
-        Heating, cutting and feeding take longer than CC2_COMMAND_TIMEOUT, and
-        whether the printer answers before or after them is not known for every
-        firmware. Silence is therefore not a failure: the machine status says
-        what became of it.
-        """
+    async def unload_filament(self) -> int:
+        """Pull the filament of a spool that is not in a Canvas back."""
+        return await self._move_filament(CC2_CMD_UNLOAD_FILAMENT)
+
+    async def _move_filament(self, method: int, tray_id: int | None = None) -> int:
+        """Send an order that moves filament; see ``_order``."""
         if not self.can_change_filament:
             msg = "The printer must be at rest or paused to move filament"
             raise ElegooCommandRefusedError(msg)
+        tray = {} if tray_id is None else {"canvas_id": 0, "tray_id": tray_id}
+        return await self._order(method, tray)
+
+    async def _order(self, method: int, params: dict[str, Any] | None = None) -> int:
+        """
+        Send an order and return the printer's error_code, 0 when it took it.
+
+        Elegoo's own page waits up to five minutes for the answer to some of
+        these: the printer gives it once the filament is loaded or the axes are
+        homed, far beyond CC2_COMMAND_TIMEOUT. A refusal comes at once. Silence
+        is therefore not a failure: the printer's status says what became of it.
+        """
         try:
-            response = await self._send_command(
-                method, {"canvas_id": 0, "tray_id": tray_id}
-            )
+            response = await self._send_command(method, params or {})
         except ElegooPrinterTimeoutError:
-            self.logger.debug(
-                "Method %d: no answer yet, the printer is at work", method
-            )
+            self.logger.debug("Method %d: no answer yet, printer at work", method)
             return 0
         return _refusal(response)
+
+    @property
+    def is_idle(self) -> bool:
+        """
+        Whether the printer said that it does nothing at all.
+
+        Read from its own status: ``current_status`` also shows a printer that
+        starts up, updates or prepares a video as idle.
+        """
+        return self._cached_status.get("machine_status", {}).get("status") == (
+            CC2_STATUS_IDLE
+        )
+
+    @property
+    def homed_axes(self) -> str:
+        """Return the axes whose position the printer knows, such as ``xyz``."""
+        status = self._cached_status
+        head = status.get("toolhead") or status.get("tool_head") or {}
+        return head.get("homed_axes") or ""
+
+    async def _idle_order(
+        self, method: int, params: dict[str, Any] | None = None
+    ) -> int:
+        """Send an order that moves or heats the printer, only while at rest."""
+        self._require_idle()
+        return await self._order(method, params)
+
+    def _require_idle(self) -> None:
+        if not self.is_idle:
+            msg = "The printer must be at rest"
+            raise ElegooCommandRefusedError(msg)
+
+    async def home_axis(self, axis: str) -> int:
+        """Home ``X``, ``Y``, ``Z`` or ``XYZ``; the plate must be empty."""
+        axes = axis.lower()
+        if axes not in ("x", "y", "z", "xyz"):
+            msg = f"Invalid axis '{axis}': must be X, Y, Z or XYZ"
+            raise ValueError(msg)
+        return await self._idle_order(CC2_CMD_HOME_AXES, {"homed_axes": axes})
+
+    async def move_axis(self, axis: str, distance: float) -> int:
+        """
+        Move one axis by a distance in millimetres; Z up lowers the plate.
+
+        Like Elegoo's own page, not before the axis is homed: until then the
+        printer does not know where its ends are. And never the nozzle into the
+        plate.
+        """
+        axis = axis.lower()
+        if axis not in ("x", "y", "z"):
+            msg = f"Invalid axis '{axis}': must be x, y or z"
+            raise ValueError(msg)
+        self._require_idle()
+        if axis not in self.homed_axes:
+            msg = f"Home the axes first: the printer does not know where {axis} is"
+            raise ElegooCommandRefusedError(msg)
+        if axis == "z" and distance < 0:
+            status = self._cached_status
+            motion = status.get("gcode_move_inf") or status.get("gcode_move") or {}
+            height = motion.get("z") or 0
+            if height + distance < 0:
+                msg = f"The nozzle is {height:g} mm above the plate and would hit it"
+                raise ElegooCommandRefusedError(msg)
+        return await self._idle_order(
+            CC2_CMD_MOVE_AXES, {"axes": axis, "distance": distance}
+        )
+
+    async def level_bed(self) -> int:
+        """Measure the plate, which must be empty."""
+        return await self._idle_order(CC2_CMD_LEVEL_BED)
+
+    async def calibrate_vibration(self) -> int:
+        """Measure the vibrations of the axes (input shaping)."""
+        return await self._idle_order(CC2_CMD_CALIBRATE_VIBRATION)
+
+    async def calibrate_heating(self) -> int:
+        """Tune how the nozzle and the bed are heated (PID)."""
+        return await self._idle_order(CC2_CMD_CALIBRATE_HEATING)
+
+    async def self_check(self) -> int:
+        """Run the three measurements above in one go; the plate must be empty."""
+        return await self._idle_order(
+            CC2_CMD_SELF_CHECK,
+            {"ringing_optimize": True, "pid_check": True, "auto_bed_leveling": True},
+        )
+
+    async def emergency_stop(self) -> int:
+        """Stop everything at once, whatever it does; it must be restarted after."""
+        return await self._order(CC2_CMD_EMERGENCY_STOP)
 
     async def set_tray_filament(
         self, tray_id: int, filament: str, color: str, brand: str = "Generic"

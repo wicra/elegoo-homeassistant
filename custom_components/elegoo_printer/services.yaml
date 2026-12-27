@@ -215,6 +215,44 @@ set_tray_filament:
       selector:
         text:
 
+move_axis:
+  name: Move Axis
+  description: >-
+    Move the print head or the plate of a printer at rest. The axis must be
+    homed first. Centauri Carbon 2 only.
+  fields:
+    entry_id:
+      name: Config Entry
+      description: The Centauri Carbon 2 to act on.
+      required: true
+      selector:
+        config_entry:
+          integration: elegoo_printer
+    axis:
+      name: Axis
+      description: X moves the head sideways, Y front to back, Z the plate.
+      required: true
+      selector:
+        select:
+          options:
+            - "x"
+            - "y"
+            - "z"
+    distance:
+      name: Distance
+      description: >-
+        In millimetres, negative for the other way. A positive Z takes the plate
+        away from the nozzle.
+      required: true
+      example: 10
+      selector:
+        number:
+          min: -256
+          max: 256
+          step: 0.1
+          mode: box
+          unit_of_measurement: mm
+
 upload_gcode:
   name: Upload G-code
   description: >-

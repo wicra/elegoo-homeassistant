@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "Выгрузить филамент"
+      },
+      "home_all": {
+        "name": "Все оси в начало"
+      },
+      "home_axis": {
+        "name": "{axis} в начало"
+      },
+      "level_bed": {
+        "name": "Выровнять стол"
+      },
+      "calibrate_vibration": {
+        "name": "Калибровка вибраций"
+      },
+      "calibrate_heating": {
+        "name": "Калибровка нагрева"
+      },
+      "self_check": {
+        "name": "Самопроверка"
+      },
+      "emergency_stop": {
+        "name": "Аварийная остановка"
+      },
+      "load_filament": {
+        "name": "Загрузить филамент"
       }
     },
     "binary_sensor": {

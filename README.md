@@ -369,6 +369,19 @@ data:
 - A tray without filament is refused before anything is sent: the printer would acknowledge it and act on tray A1 instead.
 - The same orders are on the device page as the **Load A1** to **Load A4** and **Unload Filament** buttons.
 
+### `move_axis` (Centauri Carbon 2 only)
+Moves the print head (X, Y) or the plate (Z) of a printer at rest.
+
+```yaml
+action: elegoo_printer.move_axis
+data:
+  entry_id: <config entry UUID>
+  axis: z
+  distance: 50               # millimetres, negative for the other way; Z up takes the plate away
+```
+
+Refused while the printer does anything else, before the axis is homed (press **Home All** first), and when it would bring the nozzle into the plate.
+
 ### `set_tray_filament` (Centauri Carbon 2 with a Canvas)
 Tells the printer which filament is in a tray, as its own screen does. Nothing moves, but the printer takes the load and purge temperatures from it.
 
@@ -472,6 +485,19 @@ actions:
 ```
 
 **Canvas trays (CC2):** **Load A1** to **Load A4** and **Unload Filament** feed a tray to the toolhead or pull it back, at rest or while a print is paused (see `load_filament` above). The **Canvas Auto-refill** switch lets the printer carry on from a matching tray when one runs out.
+
+**Control (CC2):** **Home All**, **Home X/Y/Z**, **Level Bed**, **Calibrate Vibration**, **Calibrate Heating** and **Self-check** do what the same entries of the printer's screen do. They are available only while the printer is at rest. **Take the finished print off the plate first:** homing and leveling bring the nozzle down to it, and Home Assistant cannot see whether it is empty. On a dashboard, give these buttons a confirmation:
+
+```yaml
+type: button
+entity: button.<printer>_home_all
+tap_action:
+  action: toggle
+  confirmation:
+    text: Is the plate empty?
+```
+
+**Emergency Stop** cuts everything at once and is always available. The print is lost and the printer has to be restarted; to end a print normally, use **Stop Print**.
 
 **Build plate (FDM printers):** a sensor telling you which side of the build plate the current print is on — **Plate A** or **Plate B** — straight from the printer's own status report, so an automation or a dashboard card can tell where a job is running without anyone checking the machine. A printer that does not report the field shows **Unknown**; it is never guessed at, so **Unknown** means the printer stayed quiet rather than that something is wrong.
 

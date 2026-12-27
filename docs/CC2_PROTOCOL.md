@@ -675,13 +675,27 @@ Commands are JSON messages sent to control the printer.
 | 1021 | PAUSE_PRINT | Pause print | None |
 | 1022 | STOP_PRINT | Stop/cancel print | None |
 | 1023 | RESUME_PRINT | Resume print | None |
+| 1007 | URGENT_STOP | Stop everything at once; the printer has to be restarted | None |
 
 ### Motion Methods
 
 | Code | Name | Description | Parameters |
 |------|------|-------------|------------|
 | 1026 | HOME_AXES | Home axes | `{"homed_axes": "xyz"}` |
-| 1027 | MOVE_AXES | Move axes | `{"axes": "z", "distance": 10.0}` |
+| 1027 | MOVE_AXES | Move axes | `{"axes": "z", "distance": 10.0}`; Elegoo's page refuses an axis that is not in `homed_axes` |
+| 1024 | FEED | Load the filament of a spool without a Canvas | None |
+| 1025 | RETREAT | Unload the filament of a spool without a Canvas | None |
+
+### Calibration Methods
+
+| Code | Name | Description | Parameters |
+|------|------|-------------|------------|
+| 1032 | AUTO_LEVELING | Measure the plate | None |
+| 1033 | VIBRATION_OPTIMIZE | Input shaping | None |
+| 1034 | PID_DETECT | Tune the heating | None |
+| 1035 | ONE_KEY_CHECK | All three | `{"ringing_optimize": true, "pid_check": true, "auto_bed_leveling": true}` |
+
+> Orders that take long - loading and unloading filament, homing - are acknowledged when they are done. Elegoo's page waits up to five minutes for 1024, 1025, 2001 and 2002. A refusal comes at once.
 
 ### Temperature Methods
 
