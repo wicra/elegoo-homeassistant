@@ -1527,6 +1527,7 @@ PRINTER_STATUS_GCODE_PROXY_FILAMENT: tuple[
             key=f"a{i + 1}_length_millimeters",
             name=f"A{i + 1} Length Millimeters",
             icon="mdi:ruler",
+            device_class=SensorDeviceClass.DISTANCE,
             state_class=SensorStateClass.MEASUREMENT,
             native_unit_of_measurement=UnitOfLength.MILLIMETERS,
             suggested_unit_of_measurement=UnitOfLength.MILLIMETERS,
