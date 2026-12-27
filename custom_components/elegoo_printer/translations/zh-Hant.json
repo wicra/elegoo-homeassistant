@@ -318,6 +318,12 @@
       },
       "print_selected_file": {
         "name": "列印所選檔案"
+      },
+      "load_tray": {
+        "name": "載入 {tray}"
+      },
+      "unload_filament": {
+        "name": "卸載線材"
       }
     }
   }

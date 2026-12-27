@@ -347,6 +347,28 @@ data:
 - `bed_leveling` maps to the protocol's `printer_check`, which ElegooSlicer sends on every job - so it defaults to on. `false` is sent as `false`, which is how the slicer's own unchecked box does it and the only way to stop the printer levelling: leaving the key out lets it decide, and it has been observed levelling for 196 s even when the previous print used the same bed temperature.
 - Not available for the first-generation Centauri Carbon or resin printers, where the equivalent SDCP command crashed the printer (#297).
 
+### `load_filament` and `unload_filament` (Centauri Carbon 2 with a Canvas)
+Feed the filament of a Canvas tray to the print head, or pull it back, without walking to the printer's screen.
+
+```yaml
+action: elegoo_printer.load_filament
+data:
+  entry_id: <config entry UUID>
+  tray: 0                    # Canvas tray 0-3 (A1-A4)
+```
+
+```yaml
+action: elegoo_printer.unload_filament
+data:
+  entry_id: <config entry UUID>
+  tray: 0                    # optional, default: the filament at the head
+```
+
+- Only while the printer is **at rest or paused**. During a print the firmware moves the filament itself.
+- The printer heats the nozzle first, so a load or an unload lasts a minute or more. The response says whether the printer took the order; the **Current Status** sensor shows `loading_unloading` until it is done.
+- A tray without filament is refused before anything is sent: the printer would acknowledge it and act on tray A1 instead.
+- The same orders are on the device page as the **Load A1** to **Load A4** and **Unload Filament** buttons.
+
 ### `upload_gcode` (Centauri Carbon 2 only)
 Uploads a G-code file **from the device you are using Home Assistant on** to the printer's local storage, and optionally starts it. In **Developer Tools → Actions** the `file` field opens a file picker (filtered to `.gcode`); the file goes to Home Assistant first and from there to the printer over the LAN, the way ElegooSlicer sends it (`PUT /upload` in 1 MB chunks). It then appears in the printer's file list and can be started with `start_print` or from the printer's screen.
 

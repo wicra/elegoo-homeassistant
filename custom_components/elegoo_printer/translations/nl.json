@@ -318,6 +318,12 @@
       },
       "print_selected_file": {
         "name": "Geselecteerd bestand afdrukken"
+      },
+      "load_tray": {
+        "name": "{tray} laden"
+      },
+      "unload_filament": {
+        "name": "Filament uitvoeren"
       }
     }
   }

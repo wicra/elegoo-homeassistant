@@ -26,18 +26,21 @@ from homeassistant.const import (
     UnitOfTemperature,
     UnitOfTime,
 )
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
 
     from homeassistant.helpers.typing import StateType
 
+    from .cc2.client import ElegooCC2Client
     from .sdcp.models.ams import AMSTray
     from .sdcp.models.printer import FileFilamentData, PrinterData
     from .sensor import ElegooPrinterSensor
     from .websocket.client import ElegooPrinterClient
 
 from .const import LOGGER
+from .sdcp.exceptions import ElegooCommandRefusedError
 from .sdcp.models.enums import (
     ElegooErrorStatusReason,
     ElegooMachineStatus,
@@ -1695,6 +1698,41 @@ def _print_selected_file_available(client: ElegooPrinterClient) -> bool:
     )
 
 
+def _load_tray_action(tray_id: int) -> Callable[..., Coroutine[Any, Any, None]]:
+    """Return the action that feeds one Canvas tray to the head (CC2, 2001)."""
+
+    async def action(client: ElegooCC2Client) -> None:
+        await _moved_filament(client.load_tray(tray_id))
+
+    return action
+
+
+def _load_tray_available(tray_id: int) -> Callable[..., bool]:
+    """At rest or paused, and there is filament in that tray."""
+
+    def available(client: ElegooCC2Client) -> bool:
+        tray = client.tray(tray_id)
+        return client.can_change_filament and tray is not None and tray.status != 0
+
+    return available
+
+
+async def _unload_filament_action(client: ElegooCC2Client) -> None:
+    """Pull the Canvas filament that is at the head back (CC2, 2002)."""
+    await _moved_filament(client.unload_tray())
+
+
+async def _moved_filament(order: Coroutine[Any, Any, int]) -> None:
+    """Await a load or an unload; what stands in its way is shown to the user."""
+    try:
+        code = await order
+    except ElegooCommandRefusedError as err:
+        raise ServiceValidationError(str(err)) from err
+    if code != 0:
+        msg = f"The printer refused to move the filament (error_code {code})"
+        raise HomeAssistantError(msg)
+
+
 async def _resume_print_action(client: ElegooPrinterClient) -> None:
     """Resume print action."""
     return await client.print_resume()
@@ -1772,6 +1810,31 @@ PRINTER_FDM_BUTTONS_CC2_ONLY: tuple[ElegooPrinterButtonEntityDescription, ...] =
         action_fn=_refresh_file_list_action,
         icon="mdi:refresh",
         available_fn=lambda client: bool(client),
+    ),
+)
+
+PRINTER_FDM_BUTTONS_CC2_CANVAS: tuple[ElegooPrinterButtonEntityDescription, ...] = (
+    *(
+        ElegooPrinterButtonEntityDescription(
+            key=f"load_tray_a{tray_id + 1}",
+            name=f"Load A{tray_id + 1}",
+            translation_key="load_tray",
+            translation_placeholders={"tray": f"A{tray_id + 1}"},
+            action_fn=_load_tray_action(tray_id),
+            icon="mdi:tray-arrow-down",
+            available_fn=_load_tray_available(tray_id),
+        )
+        for tray_id in range(4)
+    ),
+    ElegooPrinterButtonEntityDescription(
+        key="unload_filament",
+        name="Unload Filament",
+        translation_key="unload_filament",
+        action_fn=_unload_filament_action,
+        icon="mdi:tray-arrow-up",
+        available_fn=lambda client: (
+            client.can_change_filament and client.active_tray_id is not None
+        ),
     ),
 )
 

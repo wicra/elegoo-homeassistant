@@ -318,6 +318,12 @@
       },
       "print_selected_file": {
         "name": "Tisknout vybraný soubor"
+      },
+      "load_tray": {
+        "name": "Zavést {tray}"
+      },
+      "unload_filament": {
+        "name": "Vysunout filament"
       }
     }
   }

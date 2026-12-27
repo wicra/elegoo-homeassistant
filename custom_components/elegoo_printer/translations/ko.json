@@ -318,6 +318,12 @@
       },
       "print_selected_file": {
         "name": "선택된 파일 인쇄"
+      },
+      "load_tray": {
+        "name": "{tray} 로드"
+      },
+      "unload_filament": {
+        "name": "필라멘트 언로드"
       }
     }
   }

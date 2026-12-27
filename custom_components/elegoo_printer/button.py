@@ -10,6 +10,7 @@ from custom_components.elegoo_printer.coordinator import ElegooDataUpdateCoordin
 from custom_components.elegoo_printer.data import ElegooPrinterConfigEntry
 from custom_components.elegoo_printer.definitions import (
     PRINTER_FDM_BUTTONS,
+    PRINTER_FDM_BUTTONS_CC2_CANVAS,
     PRINTER_FDM_BUTTONS_CC2_ONLY,
     PRINTER_FDM_BUTTONS_V3_ONLY,
     PRINTER_JUPITER2_BUTTONS,
@@ -64,7 +65,10 @@ async def async_setup_entry(
             )
 
     if printer.protocol_version == ProtocolVersion.CC2:
-        for description in PRINTER_FDM_BUTTONS_CC2_ONLY:
+        descriptions = PRINTER_FDM_BUTTONS_CC2_ONLY
+        if printer.has_canvas:
+            descriptions += PRINTER_FDM_BUTTONS_CC2_CANVAS
+        for description in descriptions:
             async_add_entities(
                 [ElegooSimpleButton(coordinator, description)], update_before_add=True
             )
@@ -98,7 +102,9 @@ class ElegooSimpleButton(ElegooPrinterEntity, ButtonEntity):
         self._attr_unique_id = coordinator.generate_unique_id(
             self.entity_description.key
         )
-        self._attr_name = f"{description.name}"
+        if description.translation_key is None:
+            # Set here, the name would win over its translation.
+            self._attr_name = f"{description.name}"
 
     async def async_press(self) -> None:
         """

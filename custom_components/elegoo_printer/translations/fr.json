@@ -318,6 +318,12 @@
       },
       "print_selected_file": {
         "name": "Imprimer le fichier sélectionné"
+      },
+      "load_tray": {
+        "name": "Charger {tray}"
+      },
+      "unload_filament": {
+        "name": "Retirer le filament"
       }
     }
   }

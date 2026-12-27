@@ -72,6 +72,52 @@ start_print:
       selector:
         boolean:
 
+load_filament:
+  name: Load Filament
+  description: >-
+    Feed the filament of a Canvas tray to the print head. Centauri Carbon 2
+    only, and only while the printer is at rest or paused.
+  fields:
+    entry_id:
+      name: Config Entry
+      description: The Centauri Carbon 2 to act on.
+      required: true
+      selector:
+        config_entry:
+          integration: elegoo_printer
+    tray:
+      name: Canvas tray
+      description: Tray to load, 0-3 (A1-A4).
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 3
+          mode: box
+
+unload_filament:
+  name: Unload Filament
+  description: >-
+    Pull a filament back from the print head into its Canvas tray. Centauri
+    Carbon 2 only, and only while the printer is at rest or paused.
+  fields:
+    entry_id:
+      name: Config Entry
+      description: The Centauri Carbon 2 to act on.
+      required: true
+      selector:
+        config_entry:
+          integration: elegoo_printer
+    tray:
+      name: Canvas tray
+      description: Tray to unload, 0-3 (A1-A4). Leave empty for the one at the head.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 3
+          mode: box
+
 upload_gcode:
   name: Upload G-code
   description: >-

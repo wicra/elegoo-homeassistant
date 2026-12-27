@@ -83,6 +83,7 @@ from .jupiter2.upload import upload_file as jupiter2_upload_file
 from .jupiter2.ws_bridge import setup_ws_bridge, teardown_ws_bridge
 from .sdcp.exceptions import (
     PRINT_TRANSPORT_ERRORS,
+    ElegooCommandRefusedError,
     ElegooPrinterConnectionError,
     ElegooPrinterNotConnectedError,
 )
@@ -90,7 +91,13 @@ from .sdcp.models.enums import ElegooMachineStatus, TransportType
 from .websocket.server import ElegooPrinterServer
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Mapping, Sequence
+    from collections.abc import (
+        AsyncIterator,
+        Awaitable,
+        Callable,
+        Mapping,
+        Sequence,
+    )
 
     import aiohttp
     from homeassistant.core import HomeAssistant, ServiceCall
@@ -371,6 +378,67 @@ def _resolve_cc2_client(
             "error": "This service is only available for Centauri Carbon 2 printers",
         }
     return client, None
+
+
+SERVICE_LOAD_FILAMENT = "load_filament"
+SERVICE_UNLOAD_FILAMENT = "unload_filament"
+
+_CANVAS_TRAY = vol.All(_whole_number, vol.Range(min=0, max=3))
+
+SERVICE_LOAD_FILAMENT_SCHEMA = vol.Schema(
+    {vol.Required("entry_id"): str, vol.Required("tray"): _CANVAS_TRAY}
+)
+
+SERVICE_UNLOAD_FILAMENT_SCHEMA = vol.Schema(
+    {vol.Required("entry_id"): str, vol.Optional("tray"): _CANVAS_TRAY}
+)
+
+
+async def _async_load_filament(hass: HomeAssistant, call: ServiceCall) -> dict:
+    """Feed the filament of a Canvas tray (0-3) to the head."""
+    tray = call.data["tray"]
+    return await _async_filament(
+        hass, call, lambda client: client.load_tray(tray), f"Loading A{tray + 1}"
+    )
+
+
+async def _async_unload_filament(hass: HomeAssistant, call: ServiceCall) -> dict:
+    """Pull the filament of a Canvas tray back, by default the one at the head."""
+    tray = call.data.get("tray")
+    what = "the filament" if tray is None else f"A{tray + 1}"
+    return await _async_filament(
+        hass, call, lambda client: client.unload_tray(tray), f"Unloading {what}"
+    )
+
+
+async def _async_filament(
+    hass: HomeAssistant,
+    call: ServiceCall,
+    order: Callable[[ElegooCC2Client], Awaitable[int]],
+    doing: str,
+) -> dict:
+    """Run a load or an unload, and say whether the printer took it."""
+    entry_id = call.data["entry_id"]
+    client, error = _resolve_cc2_client(hass, entry_id)
+    if client is None:
+        return error or {}
+    try:
+        code = await order(client)
+    except ElegooCommandRefusedError as err:
+        return {"success": False, "error": str(err)}
+    except PRINT_TRANSPORT_ERRORS as err:
+        LOGGER.warning("%s failed for entry %s: %r", doing, entry_id, err)
+        return {
+            "success": False,
+            "error": f"Printer not reachable ({err.__class__.__name__})",
+        }
+    if code != 0:
+        return {
+            "success": False,
+            "error_code": code,
+            "error": f"The printer refused (error_code {code})",
+        }
+    return {"success": True, "message": f"{doing}: accepted by the printer"}
 
 
 SERVICE_UPLOAD_GCODE = "upload_gcode"
@@ -1761,6 +1829,20 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
         SERVICE_JUPITER2_UPLOAD,
         partial(_async_jupiter2_upload, hass),
         schema=SERVICE_JUPITER2_UPLOAD_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_LOAD_FILAMENT,
+        partial(_async_load_filament, hass),
+        schema=SERVICE_LOAD_FILAMENT_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_UNLOAD_FILAMENT,
+        partial(_async_unload_filament, hass),
+        schema=SERVICE_UNLOAD_FILAMENT_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
     return True

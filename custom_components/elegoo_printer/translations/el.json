@@ -318,6 +318,12 @@
       },
       "print_selected_file": {
         "name": "Εκτύπωση επιλεγμένου αρχείου"
+      },
+      "load_tray": {
+        "name": "Φόρτωση {tray}"
+      },
+      "unload_filament": {
+        "name": "Εκφόρτωση νήματος"
       }
     }
   }

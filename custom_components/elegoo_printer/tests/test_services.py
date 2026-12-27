@@ -28,8 +28,10 @@ from custom_components.elegoo_printer import (
     _MAX_OLDER_THAN_DAYS,
     SERVICE_CLEANUP_FILES,
     SERVICE_CLEANUP_FILES_SCHEMA,
+    SERVICE_LOAD_FILAMENT,
     SERVICE_START_PRINT,
     SERVICE_START_PRINT_SCHEMA,
+    SERVICE_UNLOAD_FILAMENT,
     SERVICE_UPDATE_IP,
     SERVICE_UPDATE_IP_SCHEMA,
     SERVICE_UPLOAD_GCODE,
@@ -118,13 +120,21 @@ class TestUpdateIpService:
             result = await async_setup(hass, {})
 
             assert result is True
-            # update_ip, start_print, upload_gcode, cleanup_files; this test
-            # pins the update_ip call. The count is load-bearing: a fifth
-            # service that forgot to register, or one that registered twice,
-            # fails here. TestCleanupFilesService pins the fourth by NAME and
-            # index (test_async_setup_registers_cleanup_files_service), so the
-            # count and the identity are both covered.
-            assert hass.services.async_register.call_count == 5
+            # The whole list is load-bearing: a service that forgot to register,
+            # or one that registered twice, fails here. This test then pins the
+            # update_ip call; the tests below pin theirs by the same order.
+            registered = [
+                call.args[1] for call in hass.services.async_register.call_args_list
+            ]
+            assert registered == [
+                SERVICE_UPDATE_IP,
+                SERVICE_START_PRINT,
+                SERVICE_UPLOAD_GCODE,
+                SERVICE_CLEANUP_FILES,
+                SERVICE_JUPITER2_UPLOAD,
+                SERVICE_LOAD_FILAMENT,
+                SERVICE_UNLOAD_FILAMENT,
+            ]
             args, kwargs = hass.services.async_register.call_args_list[0]
             assert args[0] == DOMAIN
             assert args[1] in (SERVICE_UPDATE_IP, "update_ip")
