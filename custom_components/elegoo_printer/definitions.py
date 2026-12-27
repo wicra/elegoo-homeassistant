@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from .sensor import ElegooPrinterSensor
     from .websocket.client import ElegooPrinterClient
 
+from .cc2.canvas_test import CanvasTest
 from .cc2.diagnosis import CC2Fault, CC2Stage, fault_of
 from .const import LOGGER
 from .sdcp.exceptions import PRINT_TRANSPORT_ERRORS, ElegooCommandRefusedError
@@ -1478,6 +1479,22 @@ PRINTER_STATUS_CC2: tuple[ElegooPrinterSensorEntityDescription, ...] = (
     ),
 )
 
+PRINTER_STATUS_CC2_CANVAS_TEST: tuple[ElegooPrinterSensorEntityDescription, ...] = (
+    ElegooPrinterSensorEntityDescription(
+        key="canvas_test",
+        translation_key="canvas_test",
+        name="Canvas Test",
+        icon="mdi:clipboard-check-multiple-outline",
+        device_class=SensorDeviceClass.ENUM,
+        options=[state.value for state in CanvasTest],
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda printer_data: printer_data.canvas_test_state,
+        extra_attributes=lambda entity: dict(
+            entity.coordinator.data.canvas_test_trays if entity.coordinator.data else {}
+        ),
+    ),
+)
+
 PRINTER_STATUS_CC2_STORAGE: tuple[ElegooPrinterSensorEntityDescription, ...] = (
     ElegooPrinterSensorEntityDescription(
         key="last_print",
@@ -2004,6 +2021,13 @@ PRINTER_FDM_BUTTONS_CC2_CANVAS: tuple[ElegooPrinterButtonEntityDescription, ...]
         "mdi:tray-arrow-up",
         lambda c: c.unload_tray(),
         available_fn=lambda c: (c.can_change_filament and c.active_tray_id is not None),
+    ),
+    _cc2_button(
+        "test_canvas",
+        "Test Canvas",
+        "mdi:clipboard-play-outline",
+        lambda c: c.start_canvas_test(),
+        entity_category=EntityCategory.CONFIG,
     ),
 )
 

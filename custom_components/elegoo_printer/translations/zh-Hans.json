@@ -374,6 +374,15 @@
       },
       "free_space": {
         "name": "可用空间"
+      },
+      "canvas_test": {
+        "name": "Canvas 测试",
+        "state": {
+          "not_tested": "未测试",
+          "running": "进行中",
+          "passed": "通过",
+          "failed": "失败"
+        }
       }
     },
     "select": {
@@ -423,6 +432,9 @@
       },
       "delete_selected_file": {
         "name": "删除所选文件"
+      },
+      "test_canvas": {
+        "name": "测试 Canvas"
       }
     },
     "binary_sensor": {

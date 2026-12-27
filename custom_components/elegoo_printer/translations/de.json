@@ -374,6 +374,15 @@
       },
       "free_space": {
         "name": "Freier Speicher"
+      },
+      "canvas_test": {
+        "name": "Canvas-Test",
+        "state": {
+          "not_tested": "Nicht getestet",
+          "running": "Läuft",
+          "passed": "Bestanden",
+          "failed": "Fehlgeschlagen"
+        }
       }
     },
     "select": {
@@ -423,6 +432,9 @@
       },
       "delete_selected_file": {
         "name": "Ausgewählte Datei löschen"
+      },
+      "test_canvas": {
+        "name": "Canvas testen"
       }
     },
     "binary_sensor": {

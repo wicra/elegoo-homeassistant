@@ -374,6 +374,15 @@
       },
       "free_space": {
         "name": "المساحة الحرة"
+      },
+      "canvas_test": {
+        "name": "نتيجة اختبار Canvas",
+        "state": {
+          "not_tested": "لم يُختبر",
+          "running": "قيد التنفيذ",
+          "passed": "ناجح",
+          "failed": "فشل"
+        }
       }
     },
     "select": {
@@ -423,6 +432,9 @@
       },
       "delete_selected_file": {
         "name": "حذف الملف المحدد"
+      },
+      "test_canvas": {
+        "name": "اختبار Canvas"
       }
     },
     "binary_sensor": {

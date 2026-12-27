@@ -374,6 +374,15 @@
       },
       "free_space": {
         "name": "Ελεύθερος χώρος"
+      },
+      "canvas_test": {
+        "name": "Δοκιμή του Canvas",
+        "state": {
+          "not_tested": "Δεν δοκιμάστηκε",
+          "running": "Σε εξέλιξη",
+          "passed": "Επιτυχής",
+          "failed": "Απέτυχε"
+        }
       }
     },
     "select": {
@@ -423,6 +432,9 @@
       },
       "delete_selected_file": {
         "name": "Διαγραφή επιλεγμένου αρχείου"
+      },
+      "test_canvas": {
+        "name": "Δοκιμή Canvas"
       }
     },
     "binary_sensor": {

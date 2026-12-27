@@ -374,6 +374,15 @@
       },
       "free_space": {
         "name": "พื้นที่ว่าง"
+      },
+      "canvas_test": {
+        "name": "ผลทดสอบ Canvas",
+        "state": {
+          "not_tested": "ยังไม่ได้ทดสอบ",
+          "running": "กำลังทดสอบ",
+          "passed": "ผ่าน",
+          "failed": "ไม่ผ่าน"
+        }
       }
     },
     "select": {
@@ -423,6 +432,9 @@
       },
       "delete_selected_file": {
         "name": "ลบไฟล์ที่เลือก"
+      },
+      "test_canvas": {
+        "name": "ทดสอบ Canvas"
       }
     },
     "binary_sensor": {
