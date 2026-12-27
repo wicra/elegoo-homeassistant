@@ -1739,15 +1739,6 @@ def _print_selected_file_available(client: ElegooPrinterClient) -> bool:
     )
 
 
-def _load_tray_action(tray_id: int) -> Callable[..., Coroutine[Any, Any, None]]:
-    """Return the action that feeds one Canvas tray to the head (CC2, 2001)."""
-
-    async def action(client: ElegooCC2Client) -> None:
-        await _moved_filament(client.load_tray(tray_id))
-
-    return action
-
-
 def _load_tray_available(tray_id: int) -> Callable[..., bool]:
     """At rest or paused, and there is filament in that tray."""
 
@@ -1758,20 +1749,42 @@ def _load_tray_available(tray_id: int) -> Callable[..., bool]:
     return available
 
 
-async def _unload_filament_action(client: ElegooCC2Client) -> None:
-    """Pull the Canvas filament that is at the head back (CC2, 2002)."""
-    await _moved_filament(client.unload_tray())
+def _cc2_order(
+    order: Callable[[ElegooCC2Client], Coroutine[Any, Any, int]],
+) -> Callable[..., Coroutine[Any, Any, None]]:
+    """Return an action that shows the user what stood in the way of an order."""
+
+    async def action(client: ElegooCC2Client) -> None:
+        try:
+            code = await order(client)
+        except ElegooCommandRefusedError as err:
+            raise ServiceValidationError(str(err)) from err
+        if code != 0:
+            msg = f"The printer refused (error_code {code})"
+            raise HomeAssistantError(msg)
+
+    return action
 
 
-async def _moved_filament(order: Coroutine[Any, Any, int]) -> None:
-    """Await a load or an unload; what stands in its way is shown to the user."""
-    try:
-        code = await order
-    except ElegooCommandRefusedError as err:
-        raise ServiceValidationError(str(err)) from err
-    if code != 0:
-        msg = f"The printer refused to move the filament (error_code {code})"
-        raise HomeAssistantError(msg)
+def _cc2_button(
+    key: str,
+    name: str,
+    icon: str,
+    order: Callable[[ElegooCC2Client], Coroutine[Any, Any, int]],
+    **more: Any,
+) -> ElegooPrinterButtonEntityDescription:
+    """Describe a button of a CC2, by default one for a printer at rest."""
+    return ElegooPrinterButtonEntityDescription(
+        key=key,
+        name=name,
+        icon=icon,
+        action_fn=_cc2_order(order),
+        **{
+            "translation_key": key,
+            "available_fn": lambda client: client.is_idle,
+            **more,
+        },
+    )
 
 
 async def _resume_print_action(client: ElegooPrinterClient) -> None:
@@ -1854,28 +1867,93 @@ PRINTER_FDM_BUTTONS_CC2_ONLY: tuple[ElegooPrinterButtonEntityDescription, ...] =
     ),
 )
 
+PRINTER_FDM_BUTTONS_CC2_CONTROL: tuple[ElegooPrinterButtonEntityDescription, ...] = (
+    _cc2_button("home_all", "Home All", "mdi:home", lambda c: c.home_axis("XYZ")),
+    *(
+        _cc2_button(
+            f"home_{axis.lower()}",
+            f"Home {axis}",
+            f"mdi:axis-{axis.lower()}-arrow",
+            lambda c, axis=axis: c.home_axis(axis),
+            translation_key="home_axis",
+            translation_placeholders={"axis": axis},
+        )
+        for axis in "XYZ"
+    ),
+    _cc2_button(
+        "level_bed",
+        "Level Bed",
+        "mdi:arrow-collapse-vertical",
+        lambda c: c.level_bed(),
+        entity_category=EntityCategory.CONFIG,
+    ),
+    _cc2_button(
+        "calibrate_vibration",
+        "Calibrate Vibration",
+        "mdi:sine-wave",
+        lambda c: c.calibrate_vibration(),
+        entity_category=EntityCategory.CONFIG,
+    ),
+    _cc2_button(
+        "calibrate_heating",
+        "Calibrate Heating",
+        "mdi:thermometer-check",
+        lambda c: c.calibrate_heating(),
+        entity_category=EntityCategory.CONFIG,
+    ),
+    _cc2_button(
+        "self_check",
+        "Self-check",
+        "mdi:clipboard-check-outline",
+        lambda c: c.self_check(),
+        entity_category=EntityCategory.CONFIG,
+    ),
+    _cc2_button(
+        "emergency_stop",
+        "Emergency Stop",
+        "mdi:alert-octagon",
+        lambda c: c.emergency_stop(),
+        available_fn=lambda _: True,
+    ),
+)
+
 PRINTER_FDM_BUTTONS_CC2_CANVAS: tuple[ElegooPrinterButtonEntityDescription, ...] = (
     *(
-        ElegooPrinterButtonEntityDescription(
-            key=f"load_tray_a{tray_id + 1}",
-            name=f"Load A{tray_id + 1}",
+        _cc2_button(
+            f"load_tray_a{tray_id + 1}",
+            f"Load A{tray_id + 1}",
+            "mdi:tray-arrow-down",
+            lambda c, tray_id=tray_id: c.load_tray(tray_id),
             translation_key="load_tray",
             translation_placeholders={"tray": f"A{tray_id + 1}"},
-            action_fn=_load_tray_action(tray_id),
-            icon="mdi:tray-arrow-down",
             available_fn=_load_tray_available(tray_id),
         )
         for tray_id in range(4)
     ),
-    ElegooPrinterButtonEntityDescription(
-        key="unload_filament",
-        name="Unload Filament",
-        translation_key="unload_filament",
-        action_fn=_unload_filament_action,
-        icon="mdi:tray-arrow-up",
-        available_fn=lambda client: (
-            client.can_change_filament and client.active_tray_id is not None
-        ),
+    _cc2_button(
+        "unload_filament",
+        "Unload Filament",
+        "mdi:tray-arrow-up",
+        lambda c: c.unload_tray(),
+        available_fn=lambda c: (c.can_change_filament and c.active_tray_id is not None),
+    ),
+)
+
+# One spool, without a Canvas
+PRINTER_FDM_BUTTONS_CC2_SPOOL: tuple[ElegooPrinterButtonEntityDescription, ...] = (
+    _cc2_button(
+        "load_filament",
+        "Load Filament",
+        "mdi:tray-arrow-down",
+        lambda c: c.load_filament(),
+        available_fn=lambda c: c.can_change_filament,
+    ),
+    _cc2_button(
+        "unload_filament",
+        "Unload Filament",
+        "mdi:tray-arrow-up",
+        lambda c: c.unload_filament(),
+        available_fn=lambda c: c.can_change_filament,
     ),
 )
 

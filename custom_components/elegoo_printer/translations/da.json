@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "Udtag filament"
+      },
+      "home_all": {
+        "name": "Kør alle akser til nulpunkt"
+      },
+      "home_axis": {
+        "name": "Kør {axis} til nulpunkt"
+      },
+      "level_bed": {
+        "name": "Nivellér pladen"
+      },
+      "calibrate_vibration": {
+        "name": "Kalibrér vibration"
+      },
+      "calibrate_heating": {
+        "name": "Kalibrér opvarmning"
+      },
+      "self_check": {
+        "name": "Selvtest"
+      },
+      "emergency_stop": {
+        "name": "Nødstop"
+      },
+      "load_filament": {
+        "name": "Indlæs filament"
       }
     },
     "binary_sensor": {

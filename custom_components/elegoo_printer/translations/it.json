@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "Scarica filamento"
+      },
+      "home_all": {
+        "name": "Azzera tutti gli assi"
+      },
+      "home_axis": {
+        "name": "Azzera {axis}"
+      },
+      "level_bed": {
+        "name": "Livella il piatto"
+      },
+      "calibrate_vibration": {
+        "name": "Calibra vibrazioni"
+      },
+      "calibrate_heating": {
+        "name": "Calibra riscaldamento"
+      },
+      "self_check": {
+        "name": "Autodiagnosi"
+      },
+      "emergency_stop": {
+        "name": "Arresto di emergenza"
+      },
+      "load_filament": {
+        "name": "Carica filamento"
       }
     },
     "binary_sensor": {

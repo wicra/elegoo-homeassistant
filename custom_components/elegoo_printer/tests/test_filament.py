@@ -257,7 +257,9 @@ def test_only_a_printer_with_a_canvas_has_the_buttons(*, has_canvas: bool) -> No
     )
     keys = {button.entity_description.key for button in added}
     assert ("load_tray_a1" in keys) is has_canvas
-    assert ("unload_filament" in keys) is has_canvas
+    # a single spool is loaded and unloaded without a tray
+    assert ("load_filament" in keys) is not has_canvas
+    assert "unload_filament" in keys
     # A name set on the entity would win over its translation.
     for button in added:
         translated = button.entity_description.translation_key is not None

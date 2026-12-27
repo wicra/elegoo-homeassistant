@@ -423,7 +423,7 @@ SERVICE_SET_TRAY_FILAMENT_SCHEMA = vol.Schema(
 async def _async_set_tray_filament(hass: HomeAssistant, call: ServiceCall) -> dict:
     """Record which filament is in a Canvas tray."""
     data = call.data
-    return await _async_filament(
+    return await _async_order(
         hass,
         call,
         lambda client: client.set_tray_filament(
@@ -436,7 +436,7 @@ async def _async_set_tray_filament(hass: HomeAssistant, call: ServiceCall) -> di
 async def _async_load_filament(hass: HomeAssistant, call: ServiceCall) -> dict:
     """Feed the filament of a Canvas tray (0-3) to the head."""
     tray = call.data["tray"]
-    return await _async_filament(
+    return await _async_order(
         hass, call, lambda client: client.load_tray(tray), f"Loading A{tray + 1}"
     )
 
@@ -445,18 +445,18 @@ async def _async_unload_filament(hass: HomeAssistant, call: ServiceCall) -> dict
     """Pull the filament of a Canvas tray back, by default the one at the head."""
     tray = call.data.get("tray")
     what = "the filament" if tray is None else f"A{tray + 1}"
-    return await _async_filament(
+    return await _async_order(
         hass, call, lambda client: client.unload_tray(tray), f"Unloading {what}"
     )
 
 
-async def _async_filament(
+async def _async_order(
     hass: HomeAssistant,
     call: ServiceCall,
     order: Callable[[ElegooCC2Client], Awaitable[int]],
     doing: str,
 ) -> dict:
-    """Send an order about the Canvas, and say whether the printer took it."""
+    """Send an order to a CC2, and say whether the printer took it."""
     entry_id = call.data["entry_id"]
     client, error = _resolve_cc2_client(hass, entry_id)
     if client is None:
@@ -478,6 +478,41 @@ async def _async_filament(
             "error": f"The printer refused (error_code {code})",
         }
     return {"success": True, "message": f"{doing}: accepted by the printer"}
+
+
+SERVICE_MOVE_AXIS = "move_axis"
+
+# The Centauri Carbon 2 is 256 mm wide, deep and high.
+_MAX_MOVE_MM = 256
+
+
+def _distance(value: object) -> float:
+    """Accept a distance in millimetres, in either direction."""
+    distance = vol.All(vol.Coerce(float), vol.Range(-_MAX_MOVE_MM, _MAX_MOVE_MM))(value)
+    if isinstance(value, bool) or not math.isfinite(distance) or distance == 0:
+        msg = "expected a distance in millimetres"
+        raise vol.Invalid(msg)
+    return distance
+
+
+SERVICE_MOVE_AXIS_SCHEMA = vol.Schema(
+    {
+        vol.Required("entry_id"): str,
+        vol.Required("axis"): vol.All(str, vol.Lower, vol.In(["x", "y", "z"])),
+        vol.Required("distance"): _distance,
+    }
+)
+
+
+async def _async_move_axis(hass: HomeAssistant, call: ServiceCall) -> dict:
+    """Move the head or the plate of a printer at rest."""
+    axis, distance = call.data["axis"], call.data["distance"]
+    return await _async_order(
+        hass,
+        call,
+        lambda client: client.move_axis(axis, distance),
+        f"{axis.upper()} {distance:+g} mm",
+    )
 
 
 SERVICE_UPLOAD_GCODE = "upload_gcode"
@@ -1889,6 +1924,13 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
         SERVICE_SET_TRAY_FILAMENT,
         partial(_async_set_tray_filament, hass),
         schema=SERVICE_SET_TRAY_FILAMENT_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_MOVE_AXIS,
+        partial(_async_move_axis, hass),
+        schema=SERVICE_MOVE_AXIS_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )
     return True

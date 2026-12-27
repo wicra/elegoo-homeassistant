@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "Filament entladen"
+      },
+      "home_all": {
+        "name": "Alle Achsen referenzieren"
+      },
+      "home_axis": {
+        "name": "{axis} referenzieren"
+      },
+      "level_bed": {
+        "name": "Druckbett nivellieren"
+      },
+      "calibrate_vibration": {
+        "name": "Vibration kalibrieren"
+      },
+      "calibrate_heating": {
+        "name": "Heizung kalibrieren"
+      },
+      "self_check": {
+        "name": "Selbsttest"
+      },
+      "emergency_stop": {
+        "name": "Notaus"
+      },
+      "load_filament": {
+        "name": "Filament laden"
       }
     },
     "binary_sensor": {

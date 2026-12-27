@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "필라멘트 언로드"
+      },
+      "home_all": {
+        "name": "모든 축 홈 이동"
+      },
+      "home_axis": {
+        "name": "{axis} 홈 이동"
+      },
+      "level_bed": {
+        "name": "베드 레벨링"
+      },
+      "calibrate_vibration": {
+        "name": "진동 보정"
+      },
+      "calibrate_heating": {
+        "name": "가열 보정"
+      },
+      "self_check": {
+        "name": "자가 점검"
+      },
+      "emergency_stop": {
+        "name": "비상 정지"
+      },
+      "load_filament": {
+        "name": "필라멘트 로드"
       }
     },
     "binary_sensor": {

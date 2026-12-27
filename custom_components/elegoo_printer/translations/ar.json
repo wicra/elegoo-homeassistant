@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "إخراج الخيط"
+      },
+      "home_all": {
+        "name": "إرجاع كل المحاور إلى الأصل"
+      },
+      "home_axis": {
+        "name": "إرجاع {axis} إلى الأصل"
+      },
+      "level_bed": {
+        "name": "تسوية السرير"
+      },
+      "calibrate_vibration": {
+        "name": "معايرة الاهتزاز"
+      },
+      "calibrate_heating": {
+        "name": "معايرة التسخين"
+      },
+      "self_check": {
+        "name": "فحص ذاتي"
+      },
+      "emergency_stop": {
+        "name": "إيقاف طارئ"
+      },
+      "load_filament": {
+        "name": "تحميل الخيط"
       }
     },
     "binary_sensor": {

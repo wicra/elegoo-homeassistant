@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "Vysunout filament"
+      },
+      "home_all": {
+        "name": "Výchozí poloha všech os"
+      },
+      "home_axis": {
+        "name": "Výchozí poloha {axis}"
+      },
+      "level_bed": {
+        "name": "Vyrovnat podložku"
+      },
+      "calibrate_vibration": {
+        "name": "Kalibrovat vibrace"
+      },
+      "calibrate_heating": {
+        "name": "Kalibrovat ohřev"
+      },
+      "self_check": {
+        "name": "Vlastní kontrola"
+      },
+      "emergency_stop": {
+        "name": "Nouzové zastavení"
+      },
+      "load_filament": {
+        "name": "Zavést filament"
       }
     },
     "binary_sensor": {

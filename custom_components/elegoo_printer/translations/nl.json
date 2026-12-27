@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "Filament uitvoeren"
+      },
+      "home_all": {
+        "name": "Alle assen homen"
+      },
+      "home_axis": {
+        "name": "{axis} homen"
+      },
+      "level_bed": {
+        "name": "Bed nivelleren"
+      },
+      "calibrate_vibration": {
+        "name": "Trilling kalibreren"
+      },
+      "calibrate_heating": {
+        "name": "Verwarming kalibreren"
+      },
+      "self_check": {
+        "name": "Zelftest"
+      },
+      "emergency_stop": {
+        "name": "Noodstop"
+      },
+      "load_filament": {
+        "name": "Filament laden"
       }
     },
     "binary_sensor": {

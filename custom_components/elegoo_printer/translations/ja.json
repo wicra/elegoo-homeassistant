@@ -390,6 +390,30 @@
       },
       "unload_filament": {
         "name": "フィラメントをアンロード"
+      },
+      "home_all": {
+        "name": "全軸を原点復帰"
+      },
+      "home_axis": {
+        "name": "{axis}を原点復帰"
+      },
+      "level_bed": {
+        "name": "ベッドレベリング"
+      },
+      "calibrate_vibration": {
+        "name": "振動キャリブレーション"
+      },
+      "calibrate_heating": {
+        "name": "加熱キャリブレーション"
+      },
+      "self_check": {
+        "name": "自己診断"
+      },
+      "emergency_stop": {
+        "name": "緊急停止"
+      },
+      "load_filament": {
+        "name": "フィラメントをロード"
       }
     },
     "binary_sensor": {
