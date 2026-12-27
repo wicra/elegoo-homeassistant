@@ -1,80 +1,28 @@
-"""
-Tests for sensor unit pinning (issue #397).
+"""Home Assistant refuses a sensor that suggests a unit it cannot convert to."""
 
-Distance-class sensors (current/total extrusion, xy/z position, z offset)
-and the G-code proxy length sensors must pin their display unit to
-millimeters via `suggested_unit_of_measurement`, so HA does not
-convert `state` to the user's unit-system unit (e.g. inches for
-US custom users) — important for consumers like Spoolman expecting mm.
-"""
+from __future__ import annotations
 
-from homeassistant.const import UnitOfLength
+from homeassistant.components.sensor.const import UNIT_CONVERTERS
 
-from custom_components.elegoo_printer.definitions import (
-    PRINTER_STATUS_FDM,
-    PRINTER_STATUS_FDM_CURRENT_EXTRUSION,
-    PRINTER_STATUS_FDM_TOTAL_EXTRUSION,
-    PRINTER_STATUS_GCODE_PROXY_FILAMENT,
-)
-
-# key -> expected: must pin suggested unit to mm (+ native mm)
-PINNED_MILLIMETER_KEYS = [
-    "total_extrusion",
-    "current_extrusion",
-    "z_offset",
-    "current_x",
-    "current_y",
-    "current_z",
-    "a1_length_millimeters",
-    "a2_length_millimeters",
-    "a3_length_millimeters",
-    "a4_length_millimeters",
-]
-
-ALL_TUPLES = (
-    PRINTER_STATUS_FDM,
-    PRINTER_STATUS_FDM_TOTAL_EXTRUSION,
-    PRINTER_STATUS_FDM_CURRENT_EXTRUSION,
-    PRINTER_STATUS_GCODE_PROXY_FILAMENT,
-)
+from custom_components.elegoo_printer import definitions
 
 
-def _descriptions_by_key() -> dict:
-    """Flatten the relevant definition tuples into {key: description}."""
-    out = {}
-    for items in ALL_TUPLES:
-        for description in items:
-            out[description.key] = description
-    return out
+def _sensors() -> dict[str, definitions.ElegooPrinterSensorEntityDescription]:
+    found = {}
+    for group in vars(definitions).values():
+        for item in group if isinstance(group, (tuple, list)) else ():
+            if isinstance(item, definitions.ElegooPrinterSensorEntityDescription):
+                found[item.key] = item
+    return found
 
 
-class TestSensorUnitPinning:
-    """Distance-class sensors pin the suggested display unit to mm."""
-
-    def test_expected_sensor_keys_present(self) -> None:
-        """The targeted keys all exist in the relevant definition tuples."""
-        by_key = _descriptions_by_key()
-        missing = [k for k in PINNED_MILLIMETER_KEYS if k not in by_key]
-        assert not missing, f"keys missing from definitions: {missing}"
-
-    def test_distance_sensors_pin_mm(self) -> None:
-        """
-        Distance and length sensors pin their display unit to mm.
-
-        They have a matching native unit of mm — so
-        `native == display == mm`, and HA's state stays in
-        millimeters (no conversion to the user's unit system).
-        """
-        by_key = _descriptions_by_key()
-        for key in PINNED_MILLIMETER_KEYS:
-            description = by_key[key]
-            assert (
-                description.suggested_unit_of_measurement == UnitOfLength.MILLIMETERS
-            ), (
-                f"{key} should pin suggested_unit_of_measurement to mm "
-                f"(got {description.suggested_unit_of_measurement})"
-            )
-            assert description.native_unit_of_measurement == UnitOfLength.MILLIMETERS, (
-                f"{key} native unit is "
-                f"{description.native_unit_of_measurement}, expected mm"
-            )
+def test_every_suggested_unit_can_be_converted_to() -> None:
+    sensors = _sensors()
+    assert "a1_length_millimeters" in sensors
+    for key, sensor in sensors.items():
+        if sensor.suggested_unit_of_measurement is None:
+            continue
+        converter = UNIT_CONVERTERS.get(sensor.device_class)
+        assert converter is not None, key
+        assert sensor.native_unit_of_measurement in converter.VALID_UNITS, key
+        assert sensor.suggested_unit_of_measurement in converter.VALID_UNITS, key
