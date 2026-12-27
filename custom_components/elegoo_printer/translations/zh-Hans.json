@@ -302,6 +302,72 @@
           "b": "平台 B",
           "unknown": "未知"
         }
+      },
+      "fault": {
+        "name": "故障",
+        "state": {
+          "none": "无",
+          "bed_not_heating": "热床不加热",
+          "nozzle_not_heating": "喷嘴不加热",
+          "temperature_sensor": "温度传感器异常",
+          "overheated": "过热",
+          "chamber_too_hot": "腔体温度过高",
+          "filament_runout": "耗材用尽",
+          "filament_not_fed": "耗材未到达打印头",
+          "filament_not_extruding": "喷嘴不出料",
+          "filament_not_unloading": "耗材无法退出",
+          "filament_left_in_toolhead": "打印头内残留耗材",
+          "filament_not_cut": "耗材未切断",
+          "cutter_stuck": "切刀卡住",
+          "canvas_disconnected": "Canvas 已断开",
+          "toolhead_cover_open": "打印头前盖脱落",
+          "toolhead_disconnected": "打印头无响应",
+          "motor_error": "电机异常",
+          "homing_failed": "回零失败",
+          "leveling_failed": "热床调平失败",
+          "sensor_error": "传感器异常",
+          "fan_error": "风扇异常",
+          "vent_stuck": "通风口卡住",
+          "print_defect": "检测到打印缺陷",
+          "object_on_plate": "打印板上有异物",
+          "file_unreadable": "无法读取打印文件",
+          "storage_error": "存储已满或无法读取",
+          "update_failed": "打印机更新失败",
+          "system_error": "系统错误",
+          "other": "其他：请查看打印机"
+        }
+      },
+      "stage": {
+        "name": "阶段",
+        "state": {
+          "idle": "空闲",
+          "starting": "启动中",
+          "heating_bed": "热床加热中",
+          "heating_nozzle": "喷嘴加热中",
+          "cooling": "冷却中",
+          "homing": "回零中",
+          "leveling": "调平中",
+          "checking_plate": "检查打印板",
+          "printing": "打印中",
+          "complete": "已完成",
+          "pausing": "正在暂停",
+          "paused": "已暂停",
+          "resuming": "正在恢复",
+          "stopping": "正在停止",
+          "stopped": "已停止",
+          "cutting_filament": "切断耗材",
+          "unloading_filament": "退出耗材",
+          "loading_filament": "加载耗材",
+          "purging_filament": "冲洗耗材",
+          "filament_failed": "更换耗材失败",
+          "pid_tuning": "PID 校准",
+          "vibration_test": "振动测试",
+          "self_check": "自检中",
+          "receiving_file": "接收文件",
+          "making_timelapse": "生成延时视频",
+          "updating": "更新中",
+          "emergency_stop": "紧急停止"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "卸载耗材"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "打印头中的耗材"
       }
     }
   }

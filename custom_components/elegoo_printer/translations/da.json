@@ -302,6 +302,72 @@
           "b": "Plade B",
           "unknown": "Ukendt"
         }
+      },
+      "fault": {
+        "name": "Fejl",
+        "state": {
+          "none": "Ingen",
+          "bed_not_heating": "Pladen varmer ikke",
+          "nozzle_not_heating": "Dysen varmer ikke",
+          "temperature_sensor": "Problem med temperaturføler",
+          "overheated": "Overophedet",
+          "chamber_too_hot": "Kammeret er for varmt",
+          "filament_runout": "Ikke mere filament",
+          "filament_not_fed": "Filamentet når ikke printhovedet",
+          "filament_not_extruding": "Der kommer intet ud af dysen",
+          "filament_not_unloading": "Filamentet trækkes ikke tilbage",
+          "filament_left_in_toolhead": "Filament sidder i printhovedet",
+          "filament_not_cut": "Filamentet blev ikke klippet",
+          "cutter_stuck": "Filamentklipperen sidder fast",
+          "canvas_disconnected": "Canvas er ikke forbundet",
+          "toolhead_cover_open": "Printhovedets dæksel er løst",
+          "toolhead_disconnected": "Printhovedet svarer ikke",
+          "motor_error": "Motorproblem",
+          "homing_failed": "Kørsel til nulpunkt mislykkedes",
+          "leveling_failed": "Nivellering af pladen mislykkedes",
+          "sensor_error": "Sensorproblem",
+          "fan_error": "Ventilatorproblem",
+          "vent_stuck": "Luftspjældet sidder fast",
+          "print_defect": "Printfejl registreret",
+          "object_on_plate": "Genstand på pladen",
+          "file_unreadable": "Printfilen kan ikke læses",
+          "storage_error": "Lageret er fuldt eller kan ikke læses",
+          "update_failed": "Opdatering af printeren mislykkedes",
+          "system_error": "Systemfejl",
+          "other": "Andet: se printeren"
+        }
+      },
+      "stage": {
+        "name": "Trin",
+        "state": {
+          "idle": "Inaktiv",
+          "starting": "Starter",
+          "heating_bed": "Varmer pladen",
+          "heating_nozzle": "Varmer dysen",
+          "cooling": "Køler ned",
+          "homing": "Kører til nulpunkt",
+          "leveling": "Nivellerer",
+          "checking_plate": "Kontrollerer pladen",
+          "printing": "Printer",
+          "complete": "Færdig",
+          "pausing": "Sætter på pause",
+          "paused": "På pause",
+          "resuming": "Genoptager",
+          "stopping": "Stopper",
+          "stopped": "Stoppet",
+          "cutting_filament": "Klipper filament",
+          "unloading_filament": "Udtager filament",
+          "loading_filament": "Indlæser filament",
+          "purging_filament": "Renser filament",
+          "filament_failed": "Filamentskift mislykkedes",
+          "pid_tuning": "PID-justering",
+          "vibration_test": "Vibrationstest",
+          "self_check": "Selvtest",
+          "receiving_file": "Modtager fil",
+          "making_timelapse": "Laver timelapse",
+          "updating": "Opdaterer",
+          "emergency_stop": "Nødstop"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Udtag filament"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Filament i printhovedet"
       }
     }
   }

@@ -302,6 +302,72 @@
           "b": "Πλάκα B",
           "unknown": "Άγνωστο"
         }
+      },
+      "fault": {
+        "name": "Βλάβη",
+        "state": {
+          "none": "Καμία",
+          "bed_not_heating": "Η πλατφόρμα δεν θερμαίνεται",
+          "nozzle_not_heating": "Το ακροφύσιο δεν θερμαίνεται",
+          "temperature_sensor": "Πρόβλημα αισθητήρα θερμοκρασίας",
+          "overheated": "Υπερθέρμανση",
+          "chamber_too_hot": "Πολύ ζεστός θάλαμος",
+          "filament_runout": "Τέλος νήματος",
+          "filament_not_fed": "Το νήμα δεν φτάνει στην κεφαλή",
+          "filament_not_extruding": "Δεν βγαίνει τίποτα από το ακροφύσιο",
+          "filament_not_unloading": "Το νήμα δεν επιστρέφει",
+          "filament_left_in_toolhead": "Νήμα έμεινε στην κεφαλή",
+          "filament_not_cut": "Το νήμα δεν κόπηκε",
+          "cutter_stuck": "Ο κόφτης νήματος κόλλησε",
+          "canvas_disconnected": "Το Canvas αποσυνδέθηκε",
+          "toolhead_cover_open": "Το κάλυμμα της κεφαλής βγήκε",
+          "toolhead_disconnected": "Η κεφαλή δεν ανταποκρίνεται",
+          "motor_error": "Πρόβλημα κινητήρα",
+          "homing_failed": "Αποτυχία επιστροφής στην αρχή",
+          "leveling_failed": "Αποτυχία οριζοντίωσης πλατφόρμας",
+          "sensor_error": "Πρόβλημα αισθητήρα",
+          "fan_error": "Πρόβλημα ανεμιστήρα",
+          "vent_stuck": "Η θυρίδα αερισμού κόλλησε",
+          "print_defect": "Εντοπίστηκε ελάττωμα εκτύπωσης",
+          "object_on_plate": "Αντικείμενο στην πλατφόρμα",
+          "file_unreadable": "Το αρχείο εκτύπωσης δεν διαβάζεται",
+          "storage_error": "Αποθήκευση πλήρης ή μη αναγνώσιμη",
+          "update_failed": "Αποτυχία ενημέρωσης εκτυπωτή",
+          "system_error": "Σφάλμα συστήματος",
+          "other": "Άλλο: δείτε τον εκτυπωτή"
+        }
+      },
+      "stage": {
+        "name": "Στάδιο",
+        "state": {
+          "idle": "Αδρανής",
+          "starting": "Εκκίνηση",
+          "heating_bed": "Θέρμανση πλατφόρμας",
+          "heating_nozzle": "Θέρμανση ακροφυσίου",
+          "cooling": "Ψύξη",
+          "homing": "Επιστροφή στην αρχή",
+          "leveling": "Οριζοντίωση",
+          "checking_plate": "Έλεγχος πλατφόρμας",
+          "printing": "Εκτύπωση",
+          "complete": "Ολοκληρώθηκε",
+          "pausing": "Γίνεται παύση",
+          "paused": "Σε παύση",
+          "resuming": "Συνέχιση",
+          "stopping": "Γίνεται διακοπή",
+          "stopped": "Διακόπηκε",
+          "cutting_filament": "Κοπή νήματος",
+          "unloading_filament": "Εκφόρτωση νήματος",
+          "loading_filament": "Φόρτωση νήματος",
+          "purging_filament": "Καθαρισμός νήματος",
+          "filament_failed": "Αποτυχία αλλαγής νήματος",
+          "pid_tuning": "Ρύθμιση PID",
+          "vibration_test": "Δοκιμή κραδασμών",
+          "self_check": "Αυτοέλεγχος",
+          "receiving_file": "Λήψη αρχείου",
+          "making_timelapse": "Δημιουργία timelapse",
+          "updating": "Ενημέρωση",
+          "emergency_stop": "Διακοπή έκτακτης ανάγκης"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Εκφόρτωση νήματος"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Νήμα στην κεφαλή"
       }
     }
   }

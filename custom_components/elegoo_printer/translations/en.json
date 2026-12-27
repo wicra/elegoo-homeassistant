@@ -302,6 +302,72 @@
           "b": "Plate B",
           "unknown": "Unknown"
         }
+      },
+      "fault": {
+        "name": "Fault",
+        "state": {
+          "none": "None",
+          "bed_not_heating": "Bed not heating",
+          "nozzle_not_heating": "Nozzle not heating",
+          "temperature_sensor": "Temperature sensor problem",
+          "overheated": "Overheated",
+          "chamber_too_hot": "Chamber too hot",
+          "filament_runout": "Filament ran out",
+          "filament_not_fed": "Filament does not reach the toolhead",
+          "filament_not_extruding": "Nothing comes out of the nozzle",
+          "filament_not_unloading": "Filament does not come back out",
+          "filament_left_in_toolhead": "Filament left in the toolhead",
+          "filament_not_cut": "Filament was not cut",
+          "cutter_stuck": "Filament cutter stuck",
+          "canvas_disconnected": "Canvas disconnected",
+          "toolhead_cover_open": "Toolhead cover is off",
+          "toolhead_disconnected": "Toolhead not responding",
+          "motor_error": "Motor problem",
+          "homing_failed": "Homing failed",
+          "leveling_failed": "Bed leveling failed",
+          "sensor_error": "Sensor problem",
+          "fan_error": "Fan problem",
+          "vent_stuck": "Air vent stuck",
+          "print_defect": "Print defect detected",
+          "object_on_plate": "Object on the plate",
+          "file_unreadable": "Print file cannot be read",
+          "storage_error": "Storage full or unreadable",
+          "update_failed": "Printer update failed",
+          "system_error": "System error",
+          "other": "Other: see the printer"
+        }
+      },
+      "stage": {
+        "name": "Stage",
+        "state": {
+          "idle": "Idle",
+          "starting": "Starting",
+          "heating_bed": "Heating bed",
+          "heating_nozzle": "Heating nozzle",
+          "cooling": "Cooling",
+          "homing": "Homing",
+          "leveling": "Leveling",
+          "checking_plate": "Checking the plate",
+          "printing": "Printing",
+          "complete": "Complete",
+          "pausing": "Pausing",
+          "paused": "Paused",
+          "resuming": "Resuming",
+          "stopping": "Stopping",
+          "stopped": "Stopped",
+          "cutting_filament": "Cutting filament",
+          "unloading_filament": "Unloading filament",
+          "loading_filament": "Loading filament",
+          "purging_filament": "Purging filament",
+          "filament_failed": "Filament change failed",
+          "pid_tuning": "PID tuning",
+          "vibration_test": "Vibration test",
+          "self_check": "Self-check",
+          "receiving_file": "Receiving file",
+          "making_timelapse": "Making timelapse",
+          "updating": "Updating",
+          "emergency_stop": "Emergency stop"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Unload filament"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Filament at toolhead"
       }
     }
   }

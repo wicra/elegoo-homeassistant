@@ -59,6 +59,7 @@ from .const import (
     CC2_SUBSTATUS_STOPPED,
     CC2_SUBSTATUS_STOPPING,
 )
+from .diagnosis import fault_codes, stage_of
 
 if TYPE_CHECKING:
     from custom_components.elegoo_printer.sdcp.models.enums import PrinterType
@@ -142,8 +143,14 @@ class CC2StatusMapper:
             cc2_status, ElegooMachineStatus.IDLE
         )
 
+        # Map what it is doing, and what is wrong with it
+        status.stage = stage_of(machine_status)
+        status.fault_codes = fault_codes(machine_status)
+
         # Map temperatures from nested structure
         extruder = cc2_data.get("extruder", {})
+        if (detected := extruder.get("filament_detected")) is not None:
+            status.filament_at_toolhead = bool(detected)
         heater_bed = cc2_data.get("heater_bed", {})
         status.temp_of_nozzle = round(extruder.get("temperature", 0), 2)
         status.temp_target_nozzle = round(extruder.get("target", 0), 2)

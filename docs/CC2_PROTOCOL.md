@@ -713,7 +713,9 @@ Commands are JSON messages sent to control the printer.
 | 1038 | DELETE_PRINT_TASK | Remove entries from print **history** only — the file and the display's timelapse list are untouched (#432) | `{"list": ["<task_id>", …]}` |
 | 1051 | TIMELAPSE_RENDERING | Render a timelapse MP4 from raw frames; ack-only reply, see [Timelapse Videos over LAN](#timelapse-videos-over-lan) | `{"url": "picture/<name><ts>"}` |
 | 1043 | UPDATE_PRINTER_NAME | Rename printer | `{"name": "New Name"}` |
-| 2004 | SET_AUTO_REFILL | Toggle auto-refill | `{"enable": true}` |
+| 2001 | LOAD_FILAMENT | Feed a Canvas tray to the toolhead | `{"canvas_id": 0, "tray_id": 0}` |
+| 2002 | UNLOAD_FILAMENT | Pull a Canvas tray's filament back | `{"canvas_id": 0, "tray_id": 0}` |
+| 2004 | SET_AUTO_REFILL | Toggle auto-refill | `{"auto_refill": true}` |
 
 ### Event Methods (Printer → All Connected MQTT Clients)
 
@@ -965,7 +967,8 @@ This is the complete status structure returned by method 1002 or event 6000 (fir
 |-------|------|-------------|
 | `status` | int | Machine status code (see [Machine Status Codes](#machine-status-codes)) |
 | `sub_status` | int | Sub-status code (see [Sub-Status Codes](#sub-status-codes)) |
-| `exception_status` | array | List of active error codes |
+| `exception_status` | array | List of active error codes (see [Exception Status](#exception-status)) |
+| `sub_status_reason_code` | int | Reason of the sub-status; 1301 when loose strands paused the print |
 | `progress` | int | Print progress 0-100 (also in print_status) |
 
 #### print_status
@@ -1999,7 +2002,7 @@ The Canvas is Elegoo's Automatic Material System (similar to Bambu Lab AMS).
   "id": 1,
   "method": 2004,
   "params": {
-    "enable": true
+    "auto_refill": true
   }
 }
 ```
@@ -2275,6 +2278,40 @@ The `machine_status.exception_status` array contains active errors:
 ```
 
 This indicates both filament runout (109) and missing bed leveling (1026).
+
+What the codes mean, as named in Elegoo's own device page (the ElegooLink page ElegooSlicer ships); the last column is the state of the integration's **Fault** sensor (`cc2/diagnosis.py`):
+
+| Codes | Meaning | Fault |
+|-------|---------|-------|
+| 101 | Bed heating failed | `bed_not_heating` |
+| 103 | Nozzle heating failed | `nozzle_not_heating` |
+| 102, 106 / 104, 105 / 205, 206 | Temperature sensor of the bed / nozzle / chamber disconnected or shorted | `temperature_sensor` |
+| 107, 108, 902, 903 | Overheating protection of the toolhead, bed, chamber, mainboard | `overheated` |
+| 901, 907 | Chamber too hot; 907 when it paused the print | `chamber_too_hot` |
+| 109 / 1202, 1211 | Filament runout, without / with a Canvas | `filament_runout` |
+| 302, 303, 1103-1106 | Motor or motor driver of X, Y, Z or the extruder | `motor_error` |
+| 304 | Z homing failed | `homing_failed` |
+| 401, 605, 802 | Accelerometer, pressure sensor, leveling sensor | `sensor_error` |
+| 502 | Leveling failed, plate tilted | `leveling_failed` |
+| 701, 702, 703, 705, 706 | Fan of the mainboard, heatbreak, model, auxiliary, case | `fan_error` |
+| 704, 801 | Toolhead lost by the mainboard | `toolhead_disconnected` |
+| 707, 1261 | Toolhead front cover detached | `toolhead_cover_open` |
+| 708, 1232, 1262 | Cutter handle not released | `cutter_stuck` |
+| 709, 1231 | Filament not cut | `filament_not_cut` |
+| 803 | Critical system error | `system_error` |
+| 904, 905 | USB drive full, unreadable | `storage_error` |
+| 906 | Firmware update failed | `update_failed` |
+| 1101, 1102 | Exhaust vent did not open, close | `vent_stuck` |
+| 1203, 1204, 1212, 1241, 1267 | Filament did not get from the Canvas to the toolhead | `filament_not_fed` |
+| 1205-1207, 1243, 1263, 1264 | Filament at the toolhead, but no extrusion | `filament_not_extruding` |
+| 1208, 1209, 1242, 1251, 1252 | Filament did not retract from the toolhead | `filament_not_unloading` |
+| 1210 | Canvas not answering | `canvas_disconnected` |
+| 1220, 1265, 1266 | Unexpected filament in the toolhead | `filament_left_in_toolhead` |
+| 1300 | Print file unavailable | `file_unreadable` |
+| 1301 | Loose strands seen by the camera | `print_defect` |
+| 1302 | Object seen on the plate | `object_on_plate` |
+| 1303, 1304 | Exclusion of an area not set, not reset | `other` |
+| 2001-2004 | Elegoo's cloud out of reach, normal in LAN Only mode | *(ignored)* |
 
 ### Error Recovery Patterns
 

@@ -302,6 +302,72 @@
           "b": "Платформа B",
           "unknown": "Неизвестно"
         }
+      },
+      "fault": {
+        "name": "Неисправность",
+        "state": {
+          "none": "Нет",
+          "bed_not_heating": "Стол не греется",
+          "nozzle_not_heating": "Сопло не греется",
+          "temperature_sensor": "Проблема с датчиком температуры",
+          "overheated": "Перегрев",
+          "chamber_too_hot": "Слишком горячая камера",
+          "filament_runout": "Филамент закончился",
+          "filament_not_fed": "Филамент не доходит до головки",
+          "filament_not_extruding": "Из сопла ничего не выходит",
+          "filament_not_unloading": "Филамент не выгружается",
+          "filament_left_in_toolhead": "Филамент остался в головке",
+          "filament_not_cut": "Филамент не отрезан",
+          "cutter_stuck": "Нож филамента заклинило",
+          "canvas_disconnected": "Canvas отключён",
+          "toolhead_cover_open": "Снята крышка головки",
+          "toolhead_disconnected": "Головка не отвечает",
+          "motor_error": "Проблема с двигателем",
+          "homing_failed": "Не удалось найти начало координат",
+          "leveling_failed": "Не удалось выровнять стол",
+          "sensor_error": "Проблема с датчиком",
+          "fan_error": "Проблема с вентилятором",
+          "vent_stuck": "Заслонка вентиляции заклинила",
+          "print_defect": "Обнаружен дефект печати",
+          "object_on_plate": "Предмет на платформе",
+          "file_unreadable": "Файл печати не читается",
+          "storage_error": "Память заполнена или не читается",
+          "update_failed": "Не удалось обновить принтер",
+          "system_error": "Системная ошибка",
+          "other": "Другое: см. принтер"
+        }
+      },
+      "stage": {
+        "name": "Этап",
+        "state": {
+          "idle": "Ожидание",
+          "starting": "Запуск",
+          "heating_bed": "Нагрев стола",
+          "heating_nozzle": "Нагрев сопла",
+          "cooling": "Охлаждение",
+          "homing": "Поиск начала координат",
+          "leveling": "Выравнивание",
+          "checking_plate": "Проверка платформы",
+          "printing": "Печать",
+          "complete": "Завершено",
+          "pausing": "Приостановка",
+          "paused": "На паузе",
+          "resuming": "Возобновление",
+          "stopping": "Остановка",
+          "stopped": "Остановлено",
+          "cutting_filament": "Обрезка филамента",
+          "unloading_filament": "Выгрузка филамента",
+          "loading_filament": "Загрузка филамента",
+          "purging_filament": "Прочистка филамента",
+          "filament_failed": "Смена филамента не удалась",
+          "pid_tuning": "Настройка PID",
+          "vibration_test": "Тест вибраций",
+          "self_check": "Самопроверка",
+          "receiving_file": "Приём файла",
+          "making_timelapse": "Создание таймлапса",
+          "updating": "Обновление",
+          "emergency_stop": "Аварийная остановка"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Выгрузить филамент"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Филамент в головке"
       }
     }
   }

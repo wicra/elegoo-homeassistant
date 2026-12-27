@@ -302,6 +302,72 @@
           "b": "اللوح B",
           "unknown": "غير معروف"
         }
+      },
+      "fault": {
+        "name": "عطل",
+        "state": {
+          "none": "لا يوجد",
+          "bed_not_heating": "السرير لا يسخن",
+          "nozzle_not_heating": "الفوهة لا تسخن",
+          "temperature_sensor": "مشكلة في مستشعر الحرارة",
+          "overheated": "سخونة زائدة",
+          "chamber_too_hot": "الحجرة ساخنة جدًا",
+          "filament_runout": "نفد الخيط",
+          "filament_not_fed": "الخيط لا يصل إلى الرأس",
+          "filament_not_extruding": "لا يخرج شيء من الفوهة",
+          "filament_not_unloading": "الخيط لا يرجع",
+          "filament_left_in_toolhead": "بقي خيط في الرأس",
+          "filament_not_cut": "لم يُقطع الخيط",
+          "cutter_stuck": "قاطع الخيط عالق",
+          "canvas_disconnected": "Canvas غير متصل",
+          "toolhead_cover_open": "غطاء الرأس مفكوك",
+          "toolhead_disconnected": "الرأس لا يستجيب",
+          "motor_error": "مشكلة في المحرك",
+          "homing_failed": "فشل الرجوع إلى نقطة الأصل",
+          "leveling_failed": "فشلت تسوية السرير",
+          "sensor_error": "مشكلة في مستشعر",
+          "fan_error": "مشكلة في مروحة",
+          "vent_stuck": "فتحة التهوية عالقة",
+          "print_defect": "تم اكتشاف عيب في الطباعة",
+          "object_on_plate": "جسم على اللوحة",
+          "file_unreadable": "تعذرت قراءة ملف الطباعة",
+          "storage_error": "التخزين ممتلئ أو غير مقروء",
+          "update_failed": "فشل تحديث الطابعة",
+          "system_error": "خطأ في النظام",
+          "other": "غير ذلك: راجع الطابعة"
+        }
+      },
+      "stage": {
+        "name": "المرحلة",
+        "state": {
+          "idle": "خامل",
+          "starting": "بدء التشغيل",
+          "heating_bed": "تسخين السرير",
+          "heating_nozzle": "تسخين الفوهة",
+          "cooling": "تبريد",
+          "homing": "الرجوع إلى نقطة الأصل",
+          "leveling": "تسوية السرير",
+          "checking_plate": "فحص اللوحة",
+          "printing": "طباعة",
+          "complete": "اكتمل",
+          "pausing": "جارٍ الإيقاف المؤقت",
+          "paused": "متوقف مؤقتًا",
+          "resuming": "استئناف",
+          "stopping": "جارٍ الإيقاف",
+          "stopped": "متوقف",
+          "cutting_filament": "قطع الخيط",
+          "unloading_filament": "إخراج الخيط",
+          "loading_filament": "تحميل الخيط",
+          "purging_filament": "تنظيف الخيط",
+          "filament_failed": "فشل تغيير الخيط",
+          "pid_tuning": "ضبط PID",
+          "vibration_test": "اختبار الاهتزاز",
+          "self_check": "فحص ذاتي",
+          "receiving_file": "استلام ملف",
+          "making_timelapse": "إنشاء فيديو متسارع",
+          "updating": "تحديث",
+          "emergency_stop": "إيقاف طارئ"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "إخراج الخيط"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "خيط في الرأس"
       }
     }
   }

@@ -302,6 +302,72 @@
           "b": "Doska B",
           "unknown": "Neznámy"
         }
+      },
+      "fault": {
+        "name": "Porucha",
+        "state": {
+          "none": "Žiadna",
+          "bed_not_heating": "Podložka sa nezohrieva",
+          "nozzle_not_heating": "Tryska sa nezohrieva",
+          "temperature_sensor": "Problém so snímačom teploty",
+          "overheated": "Prehriatie",
+          "chamber_too_hot": "Príliš horúca komora",
+          "filament_runout": "Minul sa filament",
+          "filament_not_fed": "Filament sa nedostal k tlačovej hlave",
+          "filament_not_extruding": "Z trysky nič nevychádza",
+          "filament_not_unloading": "Filament sa nevysúva",
+          "filament_left_in_toolhead": "Filament zostal v tlačovej hlave",
+          "filament_not_cut": "Filament nebol odrezaný",
+          "cutter_stuck": "Zaseknutý rezač filamentu",
+          "canvas_disconnected": "Canvas odpojený",
+          "toolhead_cover_open": "Uvoľnený kryt tlačovej hlavy",
+          "toolhead_disconnected": "Tlačová hlava neodpovedá",
+          "motor_error": "Problém s motorom",
+          "homing_failed": "Nastavenie východzej polohy zlyhalo",
+          "leveling_failed": "Vyrovnanie podložky zlyhalo",
+          "sensor_error": "Problém so snímačom",
+          "fan_error": "Problém s ventilátorom",
+          "vent_stuck": "Zaseknutá vetracia klapka",
+          "print_defect": "Zistená chyba tlače",
+          "object_on_plate": "Predmet na podložke",
+          "file_unreadable": "Tlačový súbor sa nedá prečítať",
+          "storage_error": "Úložisko je plné alebo nečitateľné",
+          "update_failed": "Aktualizácia tlačiarne zlyhala",
+          "system_error": "Chyba systému",
+          "other": "Iné: pozrite tlačiareň"
+        }
+      },
+      "stage": {
+        "name": "Fáza",
+        "state": {
+          "idle": "Nečinná",
+          "starting": "Spúšťanie",
+          "heating_bed": "Ohrev podložky",
+          "heating_nozzle": "Ohrev trysky",
+          "cooling": "Chladenie",
+          "homing": "Presun do východzej polohy",
+          "leveling": "Vyrovnávanie",
+          "checking_plate": "Kontrola podložky",
+          "printing": "Tlač",
+          "complete": "Dokončené",
+          "pausing": "Pozastavovanie",
+          "paused": "Pozastavené",
+          "resuming": "Obnovovanie",
+          "stopping": "Zastavovanie",
+          "stopped": "Zastavené",
+          "cutting_filament": "Rezanie filamentu",
+          "unloading_filament": "Vysúvanie filamentu",
+          "loading_filament": "Zavádzanie filamentu",
+          "purging_filament": "Preplach filamentu",
+          "filament_failed": "Výmena filamentu zlyhala",
+          "pid_tuning": "Ladenie PID",
+          "vibration_test": "Test vibrácií",
+          "self_check": "Vlastná kontrola",
+          "receiving_file": "Príjem súboru",
+          "making_timelapse": "Tvorba časozberu",
+          "updating": "Aktualizácia",
+          "emergency_stop": "Núdzové zastavenie"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Vysunúť filament"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Filament v tlačovej hlave"
       }
     }
   }

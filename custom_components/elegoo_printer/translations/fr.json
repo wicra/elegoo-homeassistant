@@ -302,6 +302,72 @@
           "b": "Plateau B",
           "unknown": "Inconnu"
         }
+      },
+      "fault": {
+        "name": "Problème",
+        "state": {
+          "none": "Aucun",
+          "bed_not_heating": "Le plateau ne chauffe pas",
+          "nozzle_not_heating": "La buse ne chauffe pas",
+          "temperature_sensor": "Problème de sonde de température",
+          "overheated": "Surchauffe",
+          "chamber_too_hot": "Caisson trop chaud",
+          "filament_runout": "Plus de filament",
+          "filament_not_fed": "Le filament n'arrive pas à la tête",
+          "filament_not_extruding": "Rien ne sort de la buse",
+          "filament_not_unloading": "Le filament ne ressort pas",
+          "filament_left_in_toolhead": "Filament resté dans la tête",
+          "filament_not_cut": "Filament non coupé",
+          "cutter_stuck": "Coupe-filament coincé",
+          "canvas_disconnected": "Canvas débranché",
+          "toolhead_cover_open": "Capot de la tête détaché",
+          "toolhead_disconnected": "La tête ne répond plus",
+          "motor_error": "Problème de moteur",
+          "homing_failed": "Prise d'origine échouée",
+          "leveling_failed": "Mesure du plateau échouée",
+          "sensor_error": "Problème de capteur",
+          "fan_error": "Problème de ventilateur",
+          "vent_stuck": "Trappe d'aération coincée",
+          "print_defect": "Défaut d'impression détecté",
+          "object_on_plate": "Objet sur le plateau",
+          "file_unreadable": "Fichier d'impression illisible",
+          "storage_error": "Mémoire pleine ou illisible",
+          "update_failed": "Mise à jour de l'imprimante échouée",
+          "system_error": "Erreur système",
+          "other": "Autre : voir l'imprimante"
+        }
+      },
+      "stage": {
+        "name": "Étape",
+        "state": {
+          "idle": "Au repos",
+          "starting": "Démarrage",
+          "heating_bed": "Chauffe du plateau",
+          "heating_nozzle": "Chauffe de la buse",
+          "cooling": "Refroidissement",
+          "homing": "Prise d'origine",
+          "leveling": "Mesure du plateau",
+          "checking_plate": "Vérification du plateau",
+          "printing": "Impression",
+          "complete": "Terminé",
+          "pausing": "Mise en pause",
+          "paused": "En pause",
+          "resuming": "Reprise",
+          "stopping": "Arrêt en cours",
+          "stopped": "Arrêté",
+          "cutting_filament": "Coupe du filament",
+          "unloading_filament": "Retrait du filament",
+          "loading_filament": "Chargement du filament",
+          "purging_filament": "Purge du filament",
+          "filament_failed": "Changement de filament échoué",
+          "pid_tuning": "Réglage du chauffage",
+          "vibration_test": "Mesure des vibrations",
+          "self_check": "Contrôle complet",
+          "receiving_file": "Réception d'un fichier",
+          "making_timelapse": "Préparation de la vidéo",
+          "updating": "Mise à jour",
+          "emergency_stop": "Arrêt d'urgence"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Retirer le filament"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Filament dans la tête"
       }
     }
   }

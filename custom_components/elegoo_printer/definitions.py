@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from .sensor import ElegooPrinterSensor
     from .websocket.client import ElegooPrinterClient
 
+from .cc2.diagnosis import CC2Fault, CC2Stage, fault_of
 from .const import LOGGER
 from .sdcp.exceptions import ElegooCommandRefusedError
 from .sdcp.models.enums import (
@@ -1431,6 +1432,46 @@ def _get_total_filament_changes(printer_data: PrinterData) -> int | None:
         return None
     return printer_data.gcode_filament_data.total_filament_changes
 
+
+def _get_fault(printer_data: PrinterData) -> str | None:
+    """Return what stands in the way, as one of the CC2Fault values."""
+    codes = printer_data.status.fault_codes
+    return None if codes is None else fault_of(codes).value
+
+
+PRINTER_STATUS_CC2: tuple[ElegooPrinterSensorEntityDescription, ...] = (
+    ElegooPrinterSensorEntityDescription(
+        key="fault",
+        translation_key="fault",
+        name="Fault",
+        icon="mdi:alert-octagon-outline",
+        device_class=SensorDeviceClass.ENUM,
+        options=[fault.value for fault in CC2Fault],
+        value_fn=_get_fault,
+        extra_attributes=lambda entity: {
+            "codes": entity.coordinator.data.status.fault_codes or []
+        },
+    ),
+    ElegooPrinterSensorEntityDescription(
+        key="stage",
+        translation_key="stage",
+        name="Stage",
+        icon="mdi:progress-wrench",
+        device_class=SensorDeviceClass.ENUM,
+        options=[stage.value for stage in CC2Stage],
+        value_fn=lambda printer_data: printer_data.status.stage,
+    ),
+)
+
+PRINTER_BINARY_STATUS_CC2: tuple[ElegooPrinterBinarySensorEntityDescription, ...] = (
+    ElegooPrinterBinarySensorEntityDescription(
+        key="filament_at_toolhead",
+        translation_key="filament_at_toolhead",
+        name="Filament at Toolhead",
+        icon="mdi:printer-3d-nozzle",
+        value_fn=lambda printer_data: printer_data.status.filament_at_toolhead,
+    ),
+)
 
 PRINTER_STATUS_CC2_GCODE_FILAMENT: tuple[ElegooPrinterSensorEntityDescription, ...] = (
     ElegooPrinterSensorEntityDescription(

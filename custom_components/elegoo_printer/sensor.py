@@ -15,6 +15,7 @@ from .definitions import (
     PRINTER_ATTRIBUTES_RESIN,
     PRINTER_ATTRIBUTES_V3_ONLY,
     PRINTER_STATUS_CANVAS,
+    PRINTER_STATUS_CC2,
     PRINTER_STATUS_CC2_GCODE_FILAMENT,
     PRINTER_STATUS_COMMON,
     PRINTER_STATUS_FDM,
@@ -79,8 +80,10 @@ async def async_setup_entry(
         if printer.has_canvas:
             sensors.extend(PRINTER_STATUS_CANVAS)
 
-        # Gcode filament data sensors (CC2 only, uses CC2_CMD_GET_FILE_DETAIL)
+        # What the printer is doing and what is wrong with it, and the filament
+        # data of its files (CC2 only, uses CC2_CMD_GET_FILE_DETAIL)
         if protocol_version == ProtocolVersion.CC2:
+            sensors.extend(PRINTER_STATUS_CC2)
             sensors.extend(PRINTER_STATUS_CC2_GCODE_FILAMENT)
 
         # Per-slot filament usage (A1-A4): from the gcode capture proxy when

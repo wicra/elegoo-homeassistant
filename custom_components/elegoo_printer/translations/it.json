@@ -302,6 +302,72 @@
           "b": "Piatto B",
           "unknown": "Sconosciuto"
         }
+      },
+      "fault": {
+        "name": "Guasto",
+        "state": {
+          "none": "Nessuno",
+          "bed_not_heating": "Il piatto non si scalda",
+          "nozzle_not_heating": "L'ugello non si scalda",
+          "temperature_sensor": "Problema al sensore di temperatura",
+          "overheated": "Surriscaldamento",
+          "chamber_too_hot": "Camera troppo calda",
+          "filament_runout": "Filamento esaurito",
+          "filament_not_fed": "Il filamento non raggiunge la testina",
+          "filament_not_extruding": "Non esce nulla dall'ugello",
+          "filament_not_unloading": "Il filamento non si ritrae",
+          "filament_left_in_toolhead": "Filamento rimasto nella testina",
+          "filament_not_cut": "Filamento non tagliato",
+          "cutter_stuck": "Taglierina del filamento bloccata",
+          "canvas_disconnected": "Canvas scollegato",
+          "toolhead_cover_open": "Coperchio della testina staccato",
+          "toolhead_disconnected": "La testina non risponde",
+          "motor_error": "Problema al motore",
+          "homing_failed": "Azzeramento assi non riuscito",
+          "leveling_failed": "Livellamento del piatto non riuscito",
+          "sensor_error": "Problema a un sensore",
+          "fan_error": "Problema a una ventola",
+          "vent_stuck": "Presa d'aria bloccata",
+          "print_defect": "Difetto di stampa rilevato",
+          "object_on_plate": "Oggetto sul piatto",
+          "file_unreadable": "File di stampa illeggibile",
+          "storage_error": "Memoria piena o illeggibile",
+          "update_failed": "Aggiornamento della stampante non riuscito",
+          "system_error": "Errore di sistema",
+          "other": "Altro: vedere la stampante"
+        }
+      },
+      "stage": {
+        "name": "Fase",
+        "state": {
+          "idle": "In attesa",
+          "starting": "Avvio",
+          "heating_bed": "Riscaldamento del piatto",
+          "heating_nozzle": "Riscaldamento dell'ugello",
+          "cooling": "Raffreddamento",
+          "homing": "Azzeramento assi",
+          "leveling": "Livellamento",
+          "checking_plate": "Controllo del piatto",
+          "printing": "Stampa in corso",
+          "complete": "Completata",
+          "pausing": "Messa in pausa",
+          "paused": "In pausa",
+          "resuming": "Ripresa",
+          "stopping": "Arresto in corso",
+          "stopped": "Arrestata",
+          "cutting_filament": "Taglio del filamento",
+          "unloading_filament": "Scarico del filamento",
+          "loading_filament": "Carico del filamento",
+          "purging_filament": "Spurgo del filamento",
+          "filament_failed": "Cambio filamento non riuscito",
+          "pid_tuning": "Taratura PID",
+          "vibration_test": "Test delle vibrazioni",
+          "self_check": "Autodiagnosi",
+          "receiving_file": "Ricezione del file",
+          "making_timelapse": "Creazione del timelapse",
+          "updating": "Aggiornamento",
+          "emergency_stop": "Arresto di emergenza"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "Scarica filamento"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "Filamento nella testina"
       }
     }
   }

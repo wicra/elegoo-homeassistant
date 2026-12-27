@@ -302,6 +302,72 @@
           "b": "平台 B",
           "unknown": "未知"
         }
+      },
+      "fault": {
+        "name": "故障",
+        "state": {
+          "none": "無",
+          "bed_not_heating": "熱床不加熱",
+          "nozzle_not_heating": "噴嘴不加熱",
+          "temperature_sensor": "溫度感測器異常",
+          "overheated": "過熱",
+          "chamber_too_hot": "腔體溫度過高",
+          "filament_runout": "線材用盡",
+          "filament_not_fed": "線材未到達列印頭",
+          "filament_not_extruding": "噴嘴不出料",
+          "filament_not_unloading": "線材無法退出",
+          "filament_left_in_toolhead": "列印頭內殘留線材",
+          "filament_not_cut": "線材未切斷",
+          "cutter_stuck": "切刀卡住",
+          "canvas_disconnected": "Canvas 已斷開",
+          "toolhead_cover_open": "列印頭前蓋脫落",
+          "toolhead_disconnected": "列印頭無回應",
+          "motor_error": "馬達異常",
+          "homing_failed": "歸零失敗",
+          "leveling_failed": "熱床調平失敗",
+          "sensor_error": "感測器異常",
+          "fan_error": "風扇異常",
+          "vent_stuck": "通風口卡住",
+          "print_defect": "偵測到列印缺陷",
+          "object_on_plate": "列印板上有異物",
+          "file_unreadable": "無法讀取列印檔案",
+          "storage_error": "儲存空間已滿或無法讀取",
+          "update_failed": "印表機更新失敗",
+          "system_error": "系統錯誤",
+          "other": "其他：請查看印表機"
+        }
+      },
+      "stage": {
+        "name": "階段",
+        "state": {
+          "idle": "閒置",
+          "starting": "啟動中",
+          "heating_bed": "熱床加熱中",
+          "heating_nozzle": "噴嘴加熱中",
+          "cooling": "冷卻中",
+          "homing": "歸零中",
+          "leveling": "調平中",
+          "checking_plate": "檢查列印板",
+          "printing": "列印中",
+          "complete": "已完成",
+          "pausing": "正在暫停",
+          "paused": "已暫停",
+          "resuming": "正在恢復",
+          "stopping": "正在停止",
+          "stopped": "已停止",
+          "cutting_filament": "切斷線材",
+          "unloading_filament": "退出線材",
+          "loading_filament": "載入線材",
+          "purging_filament": "沖洗線材",
+          "filament_failed": "更換線材失敗",
+          "pid_tuning": "PID 校正",
+          "vibration_test": "振動測試",
+          "self_check": "自檢中",
+          "receiving_file": "接收檔案",
+          "making_timelapse": "產生縮時影片",
+          "updating": "更新中",
+          "emergency_stop": "緊急停止"
+        }
       }
     },
     "select": {
@@ -324,6 +390,11 @@
       },
       "unload_filament": {
         "name": "卸載線材"
+      }
+    },
+    "binary_sensor": {
+      "filament_at_toolhead": {
+        "name": "列印頭中的線材"
       }
     }
   }
