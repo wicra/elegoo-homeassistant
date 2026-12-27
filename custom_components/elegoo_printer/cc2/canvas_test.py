@@ -9,6 +9,7 @@ printer does during a colour change, and the last one is taken back out.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
@@ -30,6 +31,8 @@ POLL_SECONDS = 2
 TRAY_SECONDS = 300
 # At rest, but not with the filament where it should be: the Canvas may say so late
 SETTLE_SECONDS = 20
+# Seen by the sensor of the head, then given up: the extruder did not take it
+NOT_TAKEN = "not_taken"
 
 
 class CanvasTest(StrEnum):
@@ -63,7 +66,8 @@ class CanvasTester:
         What became of each tray, by its name (a1-a4).
 
         "ok", "empty", "waiting", "loading", "not_tested" after a tray that left
-        the printer stuck, "no_answer", or the CC2Fault it ended with.
+        the printer stuck, "not_taken" when it reached the head for nothing,
+        "no_answer", or the CC2Fault it ended with.
         """
         return self._client.printer_data.canvas_test_trays
 
@@ -78,8 +82,11 @@ class CanvasTester:
             self.trays[_name(tray_id)] = "waiting" if full else "empty"
             if full:
                 filled.append(tray_id)
+        cold = not client.printer_data.status.temp_target_nozzle
         try:
             await self._try(filled)
+            if cold:
+                await self._cool()
         finally:
             # Also when it was cut short: what was not tried did not pass.
             for name, result in self.trays.items():
@@ -103,6 +110,12 @@ class CanvasTester:
         # Leave the head as a finished print does: empty.
         if loaded is not None:
             await self._take_out(loaded)
+
+    async def _cool(self) -> None:
+        """Turn the nozzle off: the printer leaves it hot after a tray that fails."""
+        if self._client.is_idle and self._client.printer_data.status.temp_target_nozzle:
+            with contextlib.suppress(*PRINT_TRANSPORT_ERRORS):
+                await self._client.set_target_nozzle_temp(0)
 
     async def _take_out(self, tray_id: int) -> bool:
         """Take the filament of a tray out of the head; note it if it stays."""
@@ -132,7 +145,12 @@ class CanvasTester:
     async def _arrival(self, target: int | None, before: tuple[int, ...]) -> str:
         """Wait until that tray is at the head, or something says it will not be."""
         at_rest = 0
+        emptied = reached = False
         for _ in range(TRAY_SECONDS // POLL_SECONDS):
+            # The filament of the tray before may still be there at first
+            at_head = self._client.printer_data.status.filament_at_toolhead
+            emptied |= at_head is False
+            reached |= emptied and at_head is True
             if self._client.is_idle:
                 await self._ask()
                 if self._client.active_tray_id == target:
@@ -143,9 +161,9 @@ class CanvasTester:
             if fault is not CC2Fault.NONE and self._codes() != before:
                 return fault.value
             if at_rest > SETTLE_SECONDS:
-                missing = CC2Fault.FILAMENT_NOT_FED
-                left = CC2Fault.FILAMENT_NOT_UNLOADING
-                return (left if target is None else missing).value
+                if target is None:
+                    return CC2Fault.FILAMENT_NOT_UNLOADING.value
+                return NOT_TAKEN if reached else CC2Fault.FILAMENT_NOT_FED.value
             await asyncio.sleep(POLL_SECONDS)
         return "no_answer"
 

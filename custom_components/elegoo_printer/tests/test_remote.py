@@ -26,6 +26,7 @@ NOT_ENTITIES = {
     "make_timelapse",
     "move_axis",
     "no_answer",
+    "not_taken",
     "not_tested",
     "select_option",
     "set_percentage",

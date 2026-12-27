@@ -32,6 +32,7 @@ const TEXTS = {
     test: "Test the Canvas",
     testAsk:
       "Load each tray in turn? It takes a few minutes and purges a little filament.",
+    notTaken: "Reaches the head, but is not taken in",
     testing: "Testing",
     waiting: "Waiting",
     notTested: "Not tested",
@@ -120,6 +121,7 @@ const TEXTS = {
     test: "Tester le Canvas",
     testAsk:
       "Charger chaque bac l'un après l'autre ? Cela prend quelques minutes et purge un peu de filament.",
+    notTaken: "Arrive à la tête, mais n'est pas pris",
     testing: "En test",
     waiting: "En attente",
     notTested: "Pas testé",
@@ -570,9 +572,9 @@ class ElegooRemote extends HTMLElement {
   }
 
   _result(result, t) {
-    const own = { ok: t.ok, waiting: t.waiting, loading: t.testing, not_tested: t.notTested, no_answer: t.noAnswer };
+    const own = { ok: t.ok, waiting: t.waiting, loading: t.testing, not_tested: t.notTested, no_answer: t.noAnswer, not_taken: t.notTaken };
     const words = own[result] ?? (this._hass.localize(`component.elegoo_printer.entity.sensor.fault.state.${result}`) || result);
-    const kind = result === "ok" ? "good" : result in own && result !== "no_answer" ? "" : "bad";
+    const kind = result === "ok" ? "good" : result in own && !["no_answer", "not_taken"].includes(result) ? "" : "bad";
     return `<span class="${kind}">${escape(words)}</span>`;
   }
 

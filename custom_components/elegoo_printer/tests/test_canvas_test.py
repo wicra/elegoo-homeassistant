@@ -52,6 +52,8 @@ class FakePrinter:
         self.active = active
         self.empty = empty
         self.stuck = False
+        # what the printer shows from one look to the next: status, sensor of the head
+        self.script: list[tuple[int, bool]] = []
         self._show(CC2_STATUS_IDLE)
         self._canvas()
         self.client._send_command = AsyncMock(side_effect=self._answer)
@@ -94,14 +96,30 @@ class FakePrinter:
                 return {"result": {"error_code": 1200}}
             elif trouble == "silent":
                 self._show(BUSY)
-            elif trouble == "never":
+            elif trouble in ("never", "not taken"):
+                # as a real printer did: no fault, and the nozzle left hot
+                seen = trouble == "not taken"
                 self.active = -1
+                self._show(BUSY)
+                self.script = [
+                    (BUSY, True),
+                    (BUSY, False),
+                    (BUSY, seen),
+                    (CC2_STATUS_IDLE, False),
+                ]
+                self.client.printer_data.status.temp_target_nozzle = 230
             elif trouble:
                 self._show(BUSY if self.trouble.get("blocks") else 1, trouble)
             else:
                 self._show(CC2_STATUS_IDLE, self.client.printer_data.status.fault_codes)
                 self.active = tray_id
         return {"result": {"error_code": 0}}
+
+    async def _look(self, _seconds: float) -> None:
+        if self.script:
+            status, seen = self.script.pop(0)
+            self._show(status)
+            self.client.printer_data.status.filament_at_toolhead = seen
 
     def test(self) -> tuple[str, dict[str, str]]:
         """Press the button, and wait for the end."""
@@ -112,7 +130,7 @@ class FakePrinter:
                 await self.client.start_canvas_test()
             await self.client._canvas_test_task
 
-        with patch.object(canvas_test.asyncio, "sleep", AsyncMock()):
+        with patch.object(canvas_test.asyncio, "sleep", self._look):
             asyncio.run(press())
         data = self.client.printer_data
         return data.canvas_test_state, data.canvas_test_trays
@@ -155,6 +173,34 @@ def test_a_tray_that_does_not_feed_is_named() -> None:
         "a3": fault_of((1243,)),
         "a4": "ok",
     }
+
+
+def test_reaching_the_head_is_not_enough() -> None:
+    """
+    Two trays that failed on a real printer, which raised no fault for either.
+
+    One never got to the head. The other did, and was given up half a minute later.
+    """
+    printer = FakePrinter(a1="never", a4="not taken")
+    printer.client.set_target_nozzle_temp = AsyncMock()
+    state, trays = printer.test()
+    assert state == "failed"
+    assert trays == {
+        "a1": "filament_not_fed",
+        "a2": "ok",
+        "a3": "ok",
+        "a4": canvas_test.NOT_TAKEN,
+    }
+    printer.client.set_target_nozzle_temp.assert_awaited_once_with(0)
+
+
+def test_a_nozzle_that_was_hot_stays_hot() -> None:
+    """Someone else turned it on."""
+    printer = FakePrinter()
+    printer.client.printer_data.status.temp_target_nozzle = 220
+    printer.client.set_target_nozzle_temp = AsyncMock()
+    printer.test()
+    printer.client.set_target_nozzle_temp.assert_not_awaited()
 
 
 def test_a_tray_already_loaded_is_really_tried() -> None:
