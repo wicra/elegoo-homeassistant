@@ -82,6 +82,22 @@ def _timelapse(status: int, url: str) -> CC2Timelapse:
     return CC2Timelapse.NONE
 
 
+def read_storage(answer: Any) -> dict[str, int]:
+    """Read how full the storage is (method 1048), nothing when it does not say."""
+    if not isinstance(answer, dict):
+        return {}
+    total, free, used = (
+        _number(answer.get(key)) for key in ("total_bytes", "free_bytes", "used_bytes")
+    )
+    if total <= 0 or (free <= 0 and used <= 0):
+        return {}
+    return {
+        "total_bytes": total,
+        "free_bytes": total - used if answer.get("free_bytes") is None else free,
+        "used_bytes": total - free if answer.get("used_bytes") is None else used,
+    }
+
+
 def read_print_tasks(result: Any) -> list[CC2PrintTask]:
     """Read the reply to method 1036, the latest print first."""
     rows = result.get("history_task_list") if isinstance(result, dict) else None
