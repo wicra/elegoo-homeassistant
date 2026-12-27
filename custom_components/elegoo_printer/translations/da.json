@@ -368,6 +368,12 @@
           "updating": "Opdaterer",
           "emergency_stop": "Nødstop"
         }
+      },
+      "last_print": {
+        "name": "Seneste print"
+      },
+      "free_space": {
+        "name": "Ledig plads"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "Indlæs filament"
+      },
+      "delete_selected_file": {
+        "name": "Slet den valgte fil"
       }
     },
     "binary_sensor": {

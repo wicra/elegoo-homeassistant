@@ -17,6 +17,7 @@ from .definitions import (
     PRINTER_STATUS_CANVAS,
     PRINTER_STATUS_CC2,
     PRINTER_STATUS_CC2_GCODE_FILAMENT,
+    PRINTER_STATUS_CC2_STORAGE,
     PRINTER_STATUS_COMMON,
     PRINTER_STATUS_FDM,
     PRINTER_STATUS_FDM_CURRENT_EXTRUSION,
@@ -84,6 +85,7 @@ async def async_setup_entry(
         # data of its files (CC2 only, uses CC2_CMD_GET_FILE_DETAIL)
         if protocol_version == ProtocolVersion.CC2:
             sensors.extend(PRINTER_STATUS_CC2)
+            sensors.extend(PRINTER_STATUS_CC2_STORAGE)
             sensors.extend(PRINTER_STATUS_CC2_GCODE_FILAMENT)
 
         # Per-slot filament usage (A1-A4): from the gcode capture proxy when
@@ -130,6 +132,9 @@ async def async_setup_entry(
 
 class ElegooPrinterSensor(ElegooPrinterEntity, SensorEntity):
     """elegoo_printer Sensor class."""
+
+    # Long, and the same in every state of the Last Print sensor
+    _unrecorded_attributes = frozenset({"prints"})
 
     def __init__(
         self,

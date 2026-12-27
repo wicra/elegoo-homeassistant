@@ -368,6 +368,12 @@
           "updating": "更新中",
           "emergency_stop": "紧急停止"
         }
+      },
+      "last_print": {
+        "name": "上次打印"
+      },
+      "free_space": {
+        "name": "可用空间"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "加载耗材"
+      },
+      "delete_selected_file": {
+        "name": "删除所选文件"
       }
     },
     "binary_sensor": {

@@ -368,6 +368,12 @@
           "updating": "Aktualisierung",
           "emergency_stop": "Notaus"
         }
+      },
+      "last_print": {
+        "name": "Letzter Druck"
+      },
+      "free_space": {
+        "name": "Freier Speicher"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "Filament laden"
+      },
+      "delete_selected_file": {
+        "name": "Ausgewählte Datei löschen"
       }
     },
     "binary_sensor": {

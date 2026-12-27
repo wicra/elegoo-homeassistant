@@ -382,6 +382,26 @@ data:
 
 Refused while the printer does anything else, before the axis is homed (press **Home All** first), and when it would bring the nozzle into the plate.
 
+### `delete_file` (Centauri Carbon 2 only)
+Deletes one file from the printer's storage, and checks that it is gone. Refused for the file being printed. For a regular cleanup, see `cleanup_files`.
+
+```yaml
+action: elegoo_printer.delete_file
+data:
+  entry_id: <config entry UUID>
+  filename: cube.gcode
+```
+
+### `make_timelapse` (Centauri Carbon 2 only)
+Has the printer make a video of the pictures it took during a print. Only for a print whose `timelapse` is `pictures` in the **Last Print** sensor, and while the printer is at rest. It removes the pictures afterwards, so give it time to make the video by itself after a print before asking.
+
+```yaml
+action: elegoo_printer.make_timelapse
+data:
+  entry_id: <config entry UUID>
+  task_id: <task_id from the Last Print sensor>
+```
+
 ### `set_tray_filament` (Centauri Carbon 2 with a Canvas)
 Tells the printer which filament is in a tray, as its own screen does. Nothing moves, but the printer takes the load and purge temperatures from it.
 
@@ -485,6 +505,8 @@ actions:
 ```
 
 **Canvas trays (CC2):** **Load A1** to **Load A4** and **Unload Filament** feed a tray to the toolhead or pull it back, at rest or while a print is paused (see `load_filament` above). The **Canvas Auto-refill** switch lets the printer carry on from a matching tray when one runs out.
+
+**Prints and videos (CC2):** **Last Print** names the latest print of the printer's history; its attributes give the result, the duration in minutes, and the same for the last 20 prints in `prints`. The timelapse videos are in Home Assistant under **Media → Elegoo Printer**. A video is copied from the printer the first time it is watched, which takes a moment; the last 20 are kept, outside the backups. The printer may not hand over a video while it prints. **Free Space** shows what is left of the printer's storage, and **Delete Selected File** deletes the file chosen in **Print File**.
 
 **Control (CC2):** **Home All**, **Home X/Y/Z**, **Level Bed**, **Calibrate Vibration**, **Calibrate Heating** and **Self-check** do what the same entries of the printer's screen do. They are available only while the printer is at rest. **Take the finished print off the plate first:** homing and leveling bring the nozzle down to it, and Home Assistant cannot see whether it is empty. On a dashboard, give these buttons a confirmation:
 

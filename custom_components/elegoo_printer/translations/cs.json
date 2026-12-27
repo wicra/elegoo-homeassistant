@@ -368,6 +368,12 @@
           "updating": "Aktualizace",
           "emergency_stop": "Nouzové zastavení"
         }
+      },
+      "last_print": {
+        "name": "Poslední tisk"
+      },
+      "free_space": {
+        "name": "Volné místo"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "Zavést filament"
+      },
+      "delete_selected_file": {
+        "name": "Smazat vybraný soubor"
       }
     },
     "binary_sensor": {

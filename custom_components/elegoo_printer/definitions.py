@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
 from .cc2.diagnosis import CC2Fault, CC2Stage, fault_of
 from .const import LOGGER
-from .sdcp.exceptions import ElegooCommandRefusedError
+from .sdcp.exceptions import PRINT_TRANSPORT_ERRORS, ElegooCommandRefusedError
 from .sdcp.models.enums import (
     ElegooErrorStatusReason,
     ElegooMachineStatus,
@@ -1433,6 +1433,21 @@ def _get_total_filament_changes(printer_data: PrinterData) -> int | None:
     return printer_data.gcode_filament_data.total_filament_changes
 
 
+# How many prints the Last Print sensor lists
+_PRINTS_SHOWN = 20
+
+
+def _get_last_print_attributes(printer_data: PrinterData) -> dict:
+    """Return the last print, and those before it."""
+    tasks = printer_data.print_tasks if printer_data else []
+    if not tasks:
+        return {}
+    return {
+        **tasks[0].as_dict(),
+        "prints": [task.as_dict() for task in tasks[:_PRINTS_SHOWN]],
+    }
+
+
 def _get_fault(printer_data: PrinterData) -> str | None:
     """Return what stands in the way, as one of the CC2Fault values."""
     codes = printer_data.status.fault_codes
@@ -1460,6 +1475,42 @@ PRINTER_STATUS_CC2: tuple[ElegooPrinterSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.ENUM,
         options=[stage.value for stage in CC2Stage],
         value_fn=lambda printer_data: printer_data.status.stage,
+    ),
+)
+
+PRINTER_STATUS_CC2_STORAGE: tuple[ElegooPrinterSensorEntityDescription, ...] = (
+    ElegooPrinterSensorEntityDescription(
+        key="last_print",
+        translation_key="last_print",
+        name="Last Print",
+        icon="mdi:history",
+        value_fn=lambda printer_data: (
+            printer_data.print_tasks[0].name[:255] if printer_data.print_tasks else None
+        ),
+        extra_attributes=lambda entity: _get_last_print_attributes(
+            entity.coordinator.data
+        ),
+    ),
+    ElegooPrinterSensorEntityDescription(
+        key="free_space",
+        translation_key="free_space",
+        name="Free Space",
+        icon="mdi:harddisk",
+        device_class=SensorDeviceClass.DATA_SIZE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfInformation.BYTES,
+        suggested_unit_of_measurement=UnitOfInformation.GIGABYTES,
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda printer_data: printer_data.storage.get("free_bytes"),
+        extra_attributes=lambda entity: (
+            {
+                "total_bytes": storage.get("total_bytes"),
+                "used_bytes": storage.get("used_bytes"),
+            }
+            if entity.coordinator.data and (storage := entity.coordinator.data.storage)
+            else {}
+        ),
     ),
 )
 
@@ -1760,6 +1811,9 @@ def _cc2_order(
             code = await order(client)
         except ElegooCommandRefusedError as err:
             raise ServiceValidationError(str(err)) from err
+        except PRINT_TRANSPORT_ERRORS as err:
+            msg = "The printer does not answer"
+            raise HomeAssistantError(msg) from err
         if code != 0:
             msg = f"The printer refused (error_code {code})"
             raise HomeAssistantError(msg)
@@ -1865,6 +1919,19 @@ PRINTER_FDM_BUTTONS_CC2_ONLY: tuple[ElegooPrinterButtonEntityDescription, ...] =
         action_fn=_refresh_file_list_action,
         icon="mdi:refresh",
         available_fn=lambda client: bool(client),
+    ),
+    ElegooPrinterButtonEntityDescription(
+        key="delete_selected_file",
+        name="Delete Selected File",
+        translation_key="delete_selected_file",
+        action_fn=lambda client: _cc2_order(
+            lambda c: c.delete_unused_file(c.printer_data.selected_file)
+        )(client),
+        icon="mdi:file-remove-outline",
+        available_fn=lambda client: (
+            client.printer_data.selected_file in client.printer_data.file_list
+            and client.printer_data.selected_file != client.current_file
+        ),
     ),
 )
 

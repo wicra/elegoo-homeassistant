@@ -368,6 +368,12 @@
           "updating": "업데이트 중",
           "emergency_stop": "비상 정지"
         }
+      },
+      "last_print": {
+        "name": "마지막 출력"
+      },
+      "free_space": {
+        "name": "남은 공간"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "필라멘트 로드"
+      },
+      "delete_selected_file": {
+        "name": "선택한 파일 삭제"
       }
     },
     "binary_sensor": {

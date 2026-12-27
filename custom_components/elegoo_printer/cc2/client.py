@@ -55,6 +55,7 @@ from .const import (
     CC2_CMD_EMERGENCY_STOP,
     CC2_CMD_GET_ATTRIBUTES,
     CC2_CMD_GET_CANVAS_STATUS,
+    CC2_CMD_GET_DISK_INFO,
     CC2_CMD_GET_FILE_DETAIL,
     CC2_CMD_GET_FILE_LIST,
     CC2_CMD_GET_FILE_THUMBNAIL,
@@ -63,6 +64,7 @@ from .const import (
     CC2_CMD_LEVEL_BED,
     CC2_CMD_LOAD_FILAMENT,
     CC2_CMD_LOAD_TRAY,
+    CC2_CMD_MAKE_TIMELAPSE,
     CC2_CMD_MOVE_AXES,
     CC2_CMD_PAUSE_PRINT,
     CC2_CMD_PRINT_TASK_LIST,
@@ -108,6 +110,7 @@ from .const import (
     LOGGER,
 )
 from .filaments import CANVAS_FILAMENTS
+from .history import CC2PrintTask, CC2Timelapse, read_print_tasks
 from .models import CC2StatusMapper
 
 if TYPE_CHECKING:
@@ -3237,6 +3240,69 @@ class ElegooCC2Client:
         return await self._idle_order(
             CC2_CMD_SELF_CHECK,
             {"ringing_optimize": True, "pid_check": True, "auto_bed_leveling": True},
+        )
+
+    @property
+    def current_file(self) -> str | None:
+        """Return the file the printer is working on, if any."""
+        if self.is_idle:
+            return None
+        return self._cached_status.get("print_status", {}).get("filename") or None
+
+    async def get_print_tasks(self) -> list[CC2PrintTask]:
+        """Ask for the prints the printer remembers, the latest first."""
+        response = await self._send_command(CC2_CMD_PRINT_TASK_LIST, {})
+        self.printer_data.print_tasks = read_print_tasks((response or {}).get("result"))
+        return self.printer_data.print_tasks
+
+    async def get_storage(self) -> dict[str, int]:
+        """Ask how full the printer's storage is."""
+        response = await self._send_command(
+            CC2_CMD_GET_DISK_INFO, {"storage_media": "local"}
+        )
+        result = (response or {}).get("result")
+        if isinstance(result, dict) and result.get("total_bytes"):
+            self.printer_data.storage = {
+                key: result[key]
+                for key in ("total_bytes", "free_bytes", "used_bytes")
+                if isinstance(result.get(key), int)
+            }
+        return self.printer_data.storage
+
+    async def delete_unused_file(self, filename: str) -> int:
+        """Delete one file, and make sure that it is gone."""
+        if filename == self.current_file:
+            msg = f"{filename} is being printed"
+            raise ElegooCommandRefusedError(msg)
+        try:
+            if filename not in await self.get_verified_file_list():
+                msg = f"{filename} is not on the printer"
+                raise ElegooCommandRefusedError(msg)
+            code = await self.delete_file(filename)
+            # The answer is no proof: only a list without the file is.
+            if filename in await self.get_verified_file_list() and code == 0:
+                msg = f"The printer still has {filename}"
+                raise ElegooCommandRefusedError(msg)
+        except CC2UnusableFileListError as err:
+            msg = f"The printer's list of files cannot be read: {err}"
+            raise ElegooCommandRefusedError(msg) from err
+        return code
+
+    async def make_timelapse(self, task_id: str) -> int:
+        """
+        Have the printer make a video of the pictures taken during a print.
+
+        Never done by itself: the printer removes the pictures afterwards, so
+        there is one attempt, and @dunca saw every video come out empty when it
+        was asked for while the printer was making it on its own.
+        """
+        tasks = await self.get_print_tasks()
+        task = next((task for task in tasks if task.task_id == task_id), None)
+        if task is None or task.timelapse is not CC2Timelapse.PICTURES:
+            msg = "This print has no pictures waiting to be made into a video"
+            raise ElegooCommandRefusedError(msg)
+        return await self._idle_order(
+            CC2_CMD_MAKE_TIMELAPSE, {"url": task.timelapse_url}
         )
 
     async def emergency_stop(self) -> int:

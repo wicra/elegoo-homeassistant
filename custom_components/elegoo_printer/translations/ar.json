@@ -368,6 +368,12 @@
           "updating": "تحديث",
           "emergency_stop": "إيقاف طارئ"
         }
+      },
+      "last_print": {
+        "name": "آخر طباعة"
+      },
+      "free_space": {
+        "name": "المساحة الحرة"
       }
     },
     "select": {
@@ -414,6 +420,9 @@
       },
       "load_filament": {
         "name": "تحميل الخيط"
+      },
+      "delete_selected_file": {
+        "name": "حذف الملف المحدد"
       }
     },
     "binary_sensor": {

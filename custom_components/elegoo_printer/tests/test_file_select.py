@@ -270,6 +270,7 @@ def test_print_button_is_the_first_cc2_button() -> None:
     assert [d.key for d in PRINTER_FDM_BUTTONS_CC2_ONLY] == [
         "print_selected_file",
         "refresh_file_list",
+        "delete_selected_file",
     ]
 
 
