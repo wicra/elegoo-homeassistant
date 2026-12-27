@@ -12,6 +12,8 @@ if TYPE_CHECKING:
 
     from .api import ElegooPrinterApiClient
     from .coordinator import ElegooDataUpdateCoordinator
+    from .gcode.previews import PreviewStore
+    from .print_log import PrintLog
 
 
 class ElegooPrinterConfigEntry(ConfigEntry):
@@ -27,3 +29,6 @@ class ElegooPrinterData:
     api: ElegooPrinterApiClient
     coordinator: ElegooDataUpdateCoordinator
     integration: Integration
+    # Centauri Carbon 2 only
+    previews: PreviewStore | None = None
+    print_log: PrintLog | None = None

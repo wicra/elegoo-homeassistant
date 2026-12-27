@@ -748,6 +748,8 @@ class ElegooCC2Client:
         # Told of every change to the job and its data, to save them across
         # restarts; set by the API client
         self.on_gcode_job_change: Callable[[dict[str, Any]], None] | None = None
+        # Told which tray each tool of a print it starts was given
+        self.on_print_started: Callable[[str, dict[int, int]], None] | None = None
         self._gcode_download_attempts: int = 0
         self._gcode_download_attempt_at: float = 0.0
         self._gcode_download_task: asyncio.Task | None = None
@@ -2950,6 +2952,10 @@ class ElegooCC2Client:
             raise ElegooPrinterConnectionError(msg)
         if (code := int(result["error_code"])) == 0:
             self.printer_data.canvas_test_file = None
+            if self.on_print_started is not None:
+                self.on_print_started(
+                    filename, {one["t"]: one["tray_id"] for one in slot_map}
+                )
         return code
 
     async def delete_file(
@@ -3114,6 +3120,11 @@ class ElegooCC2Client:
                 CC2_SUBSTATUS_PAUSED_2,
             )
         return status == CC2_STATUS_IDLE
+
+    @property
+    def gcode_source(self) -> GCodeFilamentSource | None:
+        """Where the G-code of this printer is read from."""
+        return self._gcode_source
 
     def tray(self, tray_id: int) -> AMSTray | None:
         """Return what the Canvas reports for a tray (0-3), or None."""

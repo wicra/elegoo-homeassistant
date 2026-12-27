@@ -446,6 +446,14 @@
       "canvas_auto_refill": {
         "name": "เติมเส้นพลาสติก Canvas อัตโนมัติ"
       }
+    },
+    "number": {
+      "tray_remaining": {
+        "name": "คงเหลือ {tray}"
+      },
+      "spool_remaining": {
+        "name": "คงเหลือบนม้วน"
+      }
     }
   }
 }

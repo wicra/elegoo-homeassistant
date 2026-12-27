@@ -534,7 +534,13 @@ tap_action:
 
 ## 🕹️ Remote page (Centauri Carbon 2)
 
-**3D printer** in Home Assistant's sidebar stands in for the printer's screen, on a phone as on a computer: camera, progress, pause, resume and stop; what stopped a print, in words, and what to do about it; load or take out a Canvas tray and test all four; temperatures, fans, light and speed; move and home the axes, level the plate and calibrate; print or delete a file; and the last prints with their timelapse videos.
+**3D printer** in Home Assistant's sidebar stands in for the printer's screen, on a phone as on a computer: camera, progress, pause, resume and stop; what stopped a print, in words, and what to do about it; load or take out a Canvas tray and test all four; temperatures, fans, light and speed; move and home the axes, level the plate and calibrate; print or delete a file; and the history of the prints.
+
+**The print in 3D.** Slide across the camera, or press **3D**, to see the print being built layer by layer, in the colours of its spools, with what is still to come as a ghost. One finger turns it, two zoom, and the slider goes back in time. It also opens from the list of files and from the history. A Centauri Carbon 2 does not hand over its files while it prints, so Home Assistant makes a light copy beforehand (a few percent of the G-code): of a file uploaded through it, of the five latest files while the printer is at rest, and of a file it is about to start. A print sent and started straight from the slicer can be seen once it is over. Untick **Download G-code from the printer** and only files uploaded through Home Assistant are copied.
+
+**History and spools.** Each print stays in the history with its picture, how it ended, how long it took and how many grams it took from which tray, long after the printer forgot it. Give the weight left on a spool once, and every print is taken off it, also one that was stopped, for what it used until then. When a print needs more than what is left, the page says so before starting it. The weights are number entities (`A1 remaining`...), for your own automations. They are counted from the slicer's figures: put them right now and then with a scale.
+
+The printer does not tell which tray a filament came from. It is known for a print started from Home Assistant, and for one with a single filament; a print of several colours started elsewhere is counted in the order of the trays.
 
 It appears by itself once a Centauri Carbon 2 is set up, and finds its entities even if they were renamed. Whatever moves the nozzle down to the plate, deletes something or ends a print asks first. **Measure the plate first** is off when a print is started from there, and remembered per browser. The page speaks English and French; other languages see it in English, with the states of the entities in their own.
 
@@ -546,6 +552,8 @@ Includes a blueprint for mobile notifications. [Import it here.](https://my.home
 **The printer needs you (Centauri Carbon 2):** says on your phone what stopped a print, with a picture from the camera and two buttons: one opens the [Remote page](#️-remote-page-centauri-carbon-2) to load the filament again, the other resumes the print. It also tells when a step such as a colour change drags on, and takes its notification back once the printer is fine. [Import it here.](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/danielcherubini/elegoo-homeassistant/blob/main/blueprints/automation/elegoo_printer/elegoo_cc2_needs_you.yaml)
 
 ## 🧵 Spoolman Integration
+For a Centauri Carbon 2, the [Remote page](#️-remote-page-centauri-carbon-2) counts what is left on each spool by itself. Spoolman does more, across printers.
+
 Compatible with
 [Spoolman Home Assistant](https://github.com/Disane87/spoolman-homeassistant).
 Some approaches are available depending on your printer and

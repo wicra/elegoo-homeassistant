@@ -47,6 +47,7 @@ from custom_components.elegoo_printer.gcode.replay import ExtrusionReplay
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from typing import BinaryIO
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -63,6 +64,15 @@ DOWNLOAD_TOTAL_SECONDS = 300
 DOWNLOAD_MAX_ATTEMPTS = 3
 DOWNLOAD_RETRY_SECONDS = 60
 _CHUNK_SIZE = 65_536
+_COPY_CHUNK_SIZE = 1 << 20
+DOWNLOAD_ERRORS = (
+    TimeoutError,
+    OSError,
+    ValueError,
+    httpx.HTTPError,
+    httpx.InvalidURL,
+    httpx.StreamError,
+)
 # Replaying a stopped print's extrusion is CPU work on the event loop, about
 # 54 MB/s: a large file of it would hold the loop for seconds, so it gives
 # the loop a turn after every this many bytes (well under 0.1 s of work).
@@ -206,14 +216,7 @@ class PrinterGCodeDownloader:
         try:
             async with asyncio.timeout(DOWNLOAD_TOTAL_SECONDS):
                 ends = await self._read_ends(filename, replay)
-        except (
-            TimeoutError,
-            OSError,
-            ValueError,
-            httpx.HTTPError,
-            httpx.InvalidURL,
-            httpx.StreamError,
-        ) as error:
+        except DOWNLOAD_ERRORS as error:
             _LOGGER.debug(
                 "Could not read G-code %s from %s: %r", filename, self._host, error
             )
@@ -290,15 +293,8 @@ class CC2GCodeDownloader(PrinterGCodeDownloader):
         self, filename: str, replay: ExtrusionReplay | None
     ) -> GCodeEnds | None:
         """Stream the whole file (the CC2 ignores Range), keeping its ends."""
-        # Fully percent-encoded: the form verified on the printer for names
-        # with spaces, parentheses, "+", "&" and ",".
-        url = (
-            f"http://{self._host}:{self._port}/download"
-            f"?X-Token={quote(self._token, safe='')}"
-            f"&file_name={quote(filename, safe='')}"
-        )
         async with self._client.stream(
-            "GET", url, timeout=DOWNLOAD_TIMEOUT
+            "GET", self._url(filename), timeout=DOWNLOAD_TIMEOUT
         ) as response:
             if response.status_code != HTTPStatus.OK:
                 _LOGGER.debug(
@@ -309,6 +305,39 @@ class CC2GCodeDownloader(PrinterGCodeDownloader):
                 )
                 return None
             return await _read_ends_of_body(response, replay)
+
+    def _url(self, filename: str) -> str:
+        # Fully percent-encoded: the form verified on the printer for names
+        # with spaces, parentheses, "+", "&" and ",".
+        return (
+            f"http://{self._host}:{self._port}/download"
+            f"?X-Token={quote(self._token, safe='')}"
+            f"&file_name={quote(filename, safe='')}"
+        )
+
+    async def copy(self, filename: str, target: BinaryIO) -> int:
+        """
+        Copy a whole file from the printer, and return how much of it came.
+
+        Never raises for a printer that does not answer: that is 0 bytes, or
+        what came before it fell silent.
+        """
+        size = 0
+        try:
+            async with (
+                asyncio.timeout(DOWNLOAD_TOTAL_SECONDS),
+                self._client.stream(
+                    "GET", self._url(filename), timeout=DOWNLOAD_TIMEOUT
+                ) as response,
+            ):
+                if response.status_code != HTTPStatus.OK:
+                    return 0
+                async for chunk in response.aiter_bytes(_COPY_CHUNK_SIZE):
+                    await asyncio.to_thread(target.write, chunk)
+                    size += len(chunk)
+        except DOWNLOAD_ERRORS as error:
+            _LOGGER.debug("Could not copy %s from %s: %r", filename, self._host, error)
+        return size
 
 
 class SdcpGCodeDownloader(PrinterGCodeDownloader):

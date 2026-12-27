@@ -446,6 +446,14 @@
       "canvas_auto_refill": {
         "name": "Ricarica automatica Canvas"
       }
+    },
+    "number": {
+      "tray_remaining": {
+        "name": "Residuo {tray}"
+      },
+      "spool_remaining": {
+        "name": "Residuo della bobina"
+      }
     }
   }
 }

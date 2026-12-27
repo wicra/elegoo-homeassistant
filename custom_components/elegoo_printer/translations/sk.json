@@ -446,6 +446,14 @@
       "canvas_auto_refill": {
         "name": "Automatické doplnenie Canvas"
       }
+    },
+    "number": {
+      "tray_remaining": {
+        "name": "Zostáva {tray}"
+      },
+      "spool_remaining": {
+        "name": "Zostáva na cievke"
+      }
     }
   }
 }

@@ -210,6 +210,8 @@ def entry(sample_printer: Printer) -> SimpleNamespace:
         printer_data=PrinterData(printer=sample_printer),
         coordinator=coordinator,
         integration=MagicMock(),
+        previews=None,
+        print_log=None,
     )
     return config_entry
 
