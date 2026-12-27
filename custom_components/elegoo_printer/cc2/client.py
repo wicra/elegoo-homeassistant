@@ -2847,13 +2847,15 @@ class ElegooCC2Client:
         )
         return await _upload.upload_gcode(session, target, file, chunks)
 
-    async def print_start(
+    async def print_start(  # noqa: PLR0913
         self,
         filename: str,
         *,
         tray_id: int | None = None,
         bed_leveling: bool = True,
         tool_map: dict[int, int] | None = None,
+        timelapse: bool | None = None,
+        plate_side: str | None = None,
     ) -> int:
         """
         Start printing a file that is already in the printer's local storage.
@@ -2867,8 +2869,11 @@ class ElegooCC2Client:
         Sends method 1020 with a ``config`` that carries only what is needed:
         ``slot_map`` maps every G-code tool the file uses to ``tray_id`` when
         one is given (an empty list lets the printer pick the tray), and
-        ``printer_check`` carries ``bed_leveling``. The other ``config`` fields
-        the slicer sends are not required.
+        ``printer_check`` carries ``bed_leveling``. ``timelapse`` (sent as
+        ``delay_video``) films the print and ``plate_side`` (``print_layout``)
+        is ``A`` for the textured side of the plate and ``B`` for the smooth
+        one, as in the slicer's own dialog. Without them the printer carries on
+        with what it was last told.
 
         The tool list comes from the file's ``color_map`` in the 1044 listing
         (``PrinterFile.tools``), which the file-list poll already fills; when
@@ -2942,6 +2947,10 @@ class ElegooCC2Client:
             "slot_map": slot_map,
             "printer_check": bed_leveling,
         }
+        if timelapse is not None:
+            config["delay_video"] = timelapse
+        if plate_side is not None:
+            config["print_layout"] = plate_side
         response = await self._send_command(
             CC2_CMD_START_PRINT,
             {"storage_media": "local", "filename": filename, "config": config},
@@ -3186,13 +3195,15 @@ class ElegooCC2Client:
         self.canvas_tester.start()
         return 0
 
-    async def print_once_checked(
+    async def print_once_checked(  # noqa: PLR0913
         self,
         filename: str,
         *,
         tray_id: int | None = None,
         bed_leveling: bool = True,
         tool_map: dict[int, int] | None = None,
+        timelapse: bool | None = None,
+        plate_side: str | None = None,
     ) -> int:
         """
         Try the trays a print needs, and start it only if all of them feed.
@@ -3216,6 +3227,8 @@ class ElegooCC2Client:
                     tray_id=tray_id,
                     bed_leveling=bed_leveling,
                     tool_map=tool_map,
+                    timelapse=timelapse,
+                    plate_side=plate_side,
                 )
             except PRINT_TRANSPORT_ERRORS as err:
                 self.logger.warning("Trays checked, but no print: %r", err)

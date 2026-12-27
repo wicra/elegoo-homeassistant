@@ -46,7 +46,7 @@ _SIGNED_FOR = timedelta(hours=12)
 _PRINTS_SHOWN = 100
 _REGISTERED = f"{DOMAIN}_remote"
 # For the apps that use this too: what they may ask beyond the first version
-_OFFERS = ["files", "upload"]
+_OFFERS = ["files", "upload", "timelapse"]
 # The sidebar takes one title for everyone: the language of Home Assistant.
 _TITLES = {"fr": "Imprimante 3D", "de": "3D-Drucker", "es": "Impresora 3D"}
 

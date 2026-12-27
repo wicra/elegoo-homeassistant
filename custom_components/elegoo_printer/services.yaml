@@ -75,12 +75,33 @@ start_print:
       name: Try the trays first
       description: >-
         Load each Canvas tray the print needs to the head before it starts, and
-        do not start it if one does not feed. Takes about a minute per tray. The "Canvas test" sensor tells how it goes. Centauri Carbon 2
-        only.
+        do not start it if one does not feed. Takes about a minute per tray. The
+        "Canvas test" sensor tells how it goes. Centauri Carbon 2 only.
       required: false
       default: false
       selector:
         boolean:
+    timelapse:
+      name: Time-lapse
+      description: >-
+        Film the print, one picture per layer. Left out, the printer does as for
+        the print before. Centauri Carbon 2 only.
+      required: false
+      selector:
+        boolean:
+    plate_side:
+      name: Side of the plate
+      description: >-
+        The side of the build plate that faces up. Left out, the printer does as
+        for the print before. Centauri Carbon 2 only.
+      required: false
+      selector:
+        select:
+          options:
+            - label: "Textured (A)"
+              value: "A"
+            - label: "Smooth (B)"
+              value: "B"
 
 load_filament:
   name: Load Filament

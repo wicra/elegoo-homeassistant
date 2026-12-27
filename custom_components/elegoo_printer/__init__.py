@@ -18,7 +18,7 @@ from contextlib import ExitStack, contextmanager
 from functools import partial
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
-from typing import TYPE_CHECKING, BinaryIO, NamedTuple
+from typing import TYPE_CHECKING, Any, BinaryIO, NamedTuple
 from urllib.parse import unquote
 
 import voluptuous as vol
@@ -272,6 +272,8 @@ SERVICE_START_PRINT_SCHEMA = vol.Schema(
         # every job; users who want a faster reprint pass false.
         vol.Optional("bed_leveling", default=True): bool,
         vol.Optional("check_trays", default=False): bool,
+        vol.Optional("timelapse"): bool,
+        vol.Optional("plate_side"): vol.All(str, vol.Upper, vol.In(["A", "B"])),
     }
 )
 
@@ -285,7 +287,8 @@ async def _async_start_print(hass: HomeAssistant, call: ServiceCall) -> dict:  #
     ``entry_id``, ``filename``, optional ``tray`` (0-based Canvas tray mapped
     to every G-code tool the file reports) or ``tool_map`` (one tray per tool,
     for a multi-colour file; exclusive with ``tray``), ``bed_leveling``
-    (default on, as the slicer does) and ``check_trays`` (default off: loads the
+    (default on, as the slicer does), ``timelapse``, ``plate_side`` (``A``
+    textured, ``B`` smooth) and ``check_trays`` (default off: loads the
     trays the print needs first, and starts it only if they feed), and returns a
     definitive ``{success, message|error}`` result (supports_response=optional).
     """
@@ -340,7 +343,10 @@ async def _async_start_print(hass: HomeAssistant, call: ServiceCall) -> dict:  #
             }
     # Passed only when given, so a call without it reaches the client exactly as
     # it did before `tool_map` existed.
-    extra = {"tool_map": tool_map} if tool_map is not None else {}
+    extra: dict[str, Any] = {} if tool_map is None else {"tool_map": tool_map}
+    extra |= {
+        key: call.data[key] for key in ("timelapse", "plate_side") if key in call.data
+    }
     await _async_see_before_print(entry, client, filename)
     check = call.data.get("check_trays", False)
     start = client.print_once_checked if check else client.print_start

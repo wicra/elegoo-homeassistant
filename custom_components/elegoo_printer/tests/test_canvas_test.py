@@ -391,7 +391,11 @@ def test_a_print_starts_once_its_trays_fed() -> None:
     assert (
         printer.run(
             lambda: client.print_once_checked(
-                "two.gcode", tool_map={0: 0, 3: 2}, bed_leveling=False
+                "two.gcode",
+                tool_map={0: 0, 3: 2},
+                bed_leveling=False,
+                timelapse=False,
+                plate_side="B",
             )
         )
         == 0
@@ -407,6 +411,8 @@ def test_a_print_starts_once_its_trays_fed() -> None:
             {"t": 3, "canvas_id": 0, "tray_id": 2},
         ],
         "printer_check": False,
+        "delay_video": False,
+        "print_layout": "B",
     }
     assert client.printer_data.canvas_test_file is None
 

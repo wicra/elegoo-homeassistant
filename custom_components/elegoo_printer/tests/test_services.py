@@ -544,6 +544,24 @@ class TestStartPrintService:
 
         asyncio.run(_run())
 
+    def test_start_print_filmed_on_the_smooth_side(self) -> None:
+        async def _run() -> None:
+            client = _cc2_client()
+            entry = _make_cc2_entry(client=client, state=ConfigEntryState.LOADED)
+            hass = _make_hass_with_entry(entry=entry)
+
+            await _async_start_print(hass, _start_call(timelapse=True, plate_side="B"))
+
+            client.print_start.assert_awaited_once_with(
+                "benchy.gcode",
+                tray_id=None,
+                bed_leveling=True,
+                timelapse=True,
+                plate_side="B",
+            )
+
+        asyncio.run(_run())
+
     def test_start_print_after_trying_the_trays(self) -> None:
         async def _run() -> None:
             client = _cc2_client()
